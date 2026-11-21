@@ -17,7 +17,7 @@ LOT_SIZE=int(os.getenv("BANKNIFTY_LOT_SIZE","30"))
 
 PAGE="""<!doctype html>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="refresh" content="180">
+<meta http-equiv="refresh" content="60">
 <style>
 body{font-family:Arial;background:#111;color:#eee;padding:18px}
 .card{background:#1d1d1d;padding:20px;border-radius:16px;margin-bottom:12px}
@@ -27,8 +27,8 @@ body{font-family:Arial;background:#111;color:#eee;padding:18px}
 .small{color:#aaa;font-size:13px}.debug{font-size:14px;line-height:1.5}
 a{color:white;background:#333;padding:12px;border-radius:10px;text-decoration:none}
 </style>
-<h2>BankNifty 3M Signal</h2>
-<div class="card"><b>🔄 Auto-refresh: ON</b><br><span class="small">Page refreshes every 3 minutes to fetch the latest signal.</span></div>
+<h2>BankNifty Multi-Timeframe Analysis</h2>
+<div class="card"><b>🔄 Auto-refresh: ON</b><br><span class="small">Page refreshes every minute; main signal updates only after a completed 3-minute candle.</span></div>
 <div class="card"><h3>🟢 LIVE ANALYSIS A — Budget band ₹2,000</h3>
 <div class="sig {{sig_a_cls}}">{{sig_a}}</div>
 <div class="row"><span>Signal confirmed at (IST)</span><b>{{signal_time}}</b></div>
@@ -59,6 +59,11 @@ a{color:white;background:#333;padding:12px;border-radius:10px;text-decoration:no
 <div class="row"><span>Approx. 1-lot value</span><b>₹{{cost_c}}</b></div>
 <div class="row"><span>Confirmation score</span><b>{{conf_c}}/3</b></div>
 <p class="small">Chosen from the live indicator/confirmation score; this is not a prediction of future price.</p></div>
+<div class="card"><h3>🧭 Multi-Timeframe Context</h3>
+<div class="row"><span>15-minute trend filter</span><b>{{trend_15m}}</b></div>
+<div class="row"><span>3-minute candlestick pattern</span><b>{{candle_pattern}}</b></div>
+<div class="row"><span>2-minute early warning</span><b>{{early_2m}}</b></div>
+<p class="small">15M is context, 3M is the main signal, and 2M is warning-only. A 2M reading never creates a standalone CALL/PUT signal.</p></div>
 <div class="card"><h3>📊 4 Core Signal Conditions</h3>
 <div class="debug">
 <div class="row"><span>1. EMA 9 / EMA 21 Trend</span><b class="{{c1_cls}}">{{c1}}</b></div>
@@ -72,7 +77,7 @@ a{color:white;background:#333;padding:12px;border-radius:10px;text-decoration:no
 <div class="row"><span>{{item["signal"]}}</span><b>{{item["time"]}}</b></div>
 {% endfor %}
 {% else %}<span class="small">No saved signal changes yet.</span>{% endif %}
-<p class="small">Times are based on completed 3-minute candles (IST).</p></div>
+<p class="small">Main signal times are based on completed 3-minute candles (IST).</p></div>
 <div class="card"><h3>🔄 Reversal Watch (Balanced)</h3>
 <div class="sig {{reversal_cls}}" style="font-size:28px">{{reversal_status}}</div>
 <div class="row"><span>Reversal checks</span><b>{{reversal_score}}/3</b></div>
@@ -97,7 +102,7 @@ a{color:white;background:#333;padding:12px;border-radius:10px;text-decoration:no
 <div class="row"><span>ATR</span><b>{{atr}}</b></div>
 <div class="row"><span>Candle Range</span><b>{{candle_range}}</b></div>
 </div>
-<div class="card"><p>Educational / paper-testing signal only; not a guaranteed outcome or a recommendation to place trades.</p>
+<div class="card"><p>Educational / paper-testing analysis only. No order placement. Not a recommendation or guaranteed outcome.</p>
 <p class="small">Levels are estimates from the current option premium and 3-minute signal; not guaranteed execution prices.</p></div>
 <br><a href="/login">Connect FYERS</a>
 """
@@ -109,6 +114,64 @@ def ema(values, period):
     for x in values[1:]:
         e=float(x)*k+e*(1-k)
     return e
+
+def detect_candlestick_pattern(candles):
+    """Detect a few basic patterns on the latest fully completed candle."""
+    if len(candles) < 3:
+        return "Insufficient candles", "NEUTRAL"
+    prev, cur = candles[-2], candles[-1]
+    po, ph, pl, pc = map(float, [prev[1], prev[2], prev[3], prev[4]])
+    o, h, l, c = map(float, [cur[1], cur[2], cur[3], cur[4]])
+    rng = max(h-l, 1e-9)
+    body = abs(c-o)
+    upper = h-max(o,c)
+    lower = min(o,c)-l
+    prev_body_low, prev_body_high = min(po,pc), max(po,pc)
+    # Engulfing compares real bodies, not full candle ranges.
+    if pc < po and c > o and min(o,c) <= prev_body_low and max(o,c) >= prev_body_high:
+        return "Bullish Engulfing", "BULLISH"
+    if pc > po and c < o and min(o,c) <= prev_body_low and max(o,c) >= prev_body_high:
+        return "Bearish Engulfing", "BEARISH"
+    if lower >= max(body*2.0, rng*0.45) and upper <= rng*0.25 and c >= l+rng*0.60:
+        return "Hammer-like rejection", "BULLISH"
+    if upper >= max(body*2.0, rng*0.45) and lower <= rng*0.25 and c <= l+rng*0.40:
+        return "Shooting-star-like rejection", "BEARISH"
+    if body/rng <= 0.10:
+        return "Doji (indecision)", "NEUTRAL"
+    return "No strong pattern", "NEUTRAL"
+
+
+def timeframe_bias(candles):
+    """Simple EMA/RSI trend context; not a standalone trading signal."""
+    if len(candles) < 30:
+        return "Insufficient data"
+    closes=[float(x[4]) for x in candles]
+    e9=ema(closes[-60:],9)
+    e21=ema(closes[-60:],21)
+    rsi=_rsi_value(closes)
+    if e9 > e21 and closes[-1] > e21 and rsi >= 50:
+        return "BULLISH"
+    if e9 < e21 and closes[-1] < e21 and rsi <= 50:
+        return "BEARISH"
+    return "SIDEWAYS / MIXED"
+
+
+def early_momentum_warning(candles, main_signal):
+    """2-minute warning only; never changes the 3-minute main signal."""
+    if len(candles) < 30:
+        return "Insufficient 2M data"
+    closes=[float(x[4]) for x in candles]
+    e9=ema(closes[-60:],9)
+    e21=ema(closes[-60:],21)
+    rsi=_rsi_value(closes)
+    if main_signal == "CALL" and (closes[-1] < e9 or e9 < e21 or rsi < 48):
+        return "CALL momentum weakening"
+    if main_signal == "PUT" and (closes[-1] > e9 or e9 > e21 or rsi > 52):
+        return "PUT momentum weakening"
+    if main_signal == "WAIT":
+        return "No main trend — observe"
+    return "No early warning"
+
 
 def calc(candles):
     close=[float(x[4]) for x in candles]
@@ -208,11 +271,13 @@ def calc(candles):
         confirmations=["—","—","—"]
         strength="WATCH"
 
+    pattern_name, pattern_direction = detect_candlestick_pattern(candles)
     return {"signal":signal,"score":score,"strength":strength,"spot":price,
             "ema9":e9,"ema21":e21,"vwap":vwap,"rsi":rsi,
             "volume":current_volume,"avg_volume":avg_volume,
             "adx":adx,"atr":atr14,"candle_range":candle_range,
-            "conditions":conditions,"confirmations":confirmations}
+            "conditions":conditions,"confirmations":confirmations,
+            "candle_pattern":pattern_name,"pattern_direction":pattern_direction}
 
 def pick_budget_option(spot, signal, min_cost=0, max_cost=None, exclude_symbols=None):
     """Select by TOTAL 1-lot value = option premium × lot size."""
@@ -426,7 +491,7 @@ def home():
         sig_b="WAIT",sig_b_cls="wait",strength_b="—",score_b=0,contract_b="—",premium_b="—",cost_b="—", 
         sig_c="WAIT",sig_c_cls="wait",strength_c="—",score_c=0,contract_c="—",premium_c="—",cost_c="—",conf_c=0,
         reversal_status="Waiting for data",reversal_score=0,reversal_cls="wait",rev_price="—",rev_candles="—",rev_rsi="—",
-        signal_time="—",signal_history=[])
+        signal_time="—",signal_history=[],trend_15m="—",candle_pattern="—",early_2m="—")
     if not ACCESS_TOKEN:
         return render_template_string(PAGE,**base)
     try:
@@ -440,6 +505,25 @@ def home():
         completed=[c for c in candles if candle_epoch(c)+180 <= now_epoch]
         result,signal_time,signal_history=evaluate_completed_history(completed)
         sig=result["signal"]; score=result["score"]; spot=result["spot"]
+
+        # Higher-timeframe context (15M) and faster warning-only context (2M).
+        # Neither timeframe is allowed to replace the completed 3M main signal.
+        def fetch_completed(resolution, interval_seconds):
+            r=fy.history({"symbol":"NSE:NIFTYBANK-INDEX","resolution":resolution,"date_format":"1",
+                "range_from":start.strftime("%Y-%m-%d"),"range_to":now.strftime("%Y-%m-%d"),"cont_flag":"1"})
+            rows=r.get("candles",[])
+            return [x for x in rows if candle_epoch(x)+interval_seconds <= now_epoch]
+        try:
+            candles_15m=fetch_completed("15",900)
+            trend_15m=timeframe_bias(candles_15m)
+        except Exception:
+            trend_15m="15M data unavailable"
+        try:
+            candles_2m=fetch_completed("2",120)
+            early_2m=early_momentum_warning(candles_2m,sig)
+        except Exception:
+            early_2m="2M data unavailable"
+        candle_pattern=result.get("candle_pattern","—")
         cond=result["conditions"]; conf=result["confirmations"]; conf_count=sum(x=="PASS" for x in conf)
         cards=[None,None,None]
         if sig in ("CALL","PUT"):
@@ -467,7 +551,8 @@ def home():
             sig_c=c[0],sig_c_cls=c[1],strength_c=c[2],score_c=c[3],contract_c=c[4],premium_c=c[5],cost_c=c[6],conf_c=conf_count,
             reversal_status=result.get("reversal_status","—"),reversal_score=result.get("reversal_score",0),reversal_cls=result.get("reversal_cls","wait"),
             rev_price=result.get("rev_price","—"),rev_candles=result.get("rev_candles","—"),rev_rsi=result.get("rev_rsi","—"),
-            signal_time=signal_time,signal_history=signal_history)
+            signal_time=signal_time,signal_history=signal_history,
+            trend_15m=trend_15m,candle_pattern=candle_pattern,early_2m=early_2m)
     except Exception as e:
         base["signal"]="WAIT"
         base["reversal_status"]="Data / calculation error"
