@@ -15,9 +15,9 @@ MIN_PREMIUM=float(os.getenv("MIN_PREMIUM","30"))
 MAX_PREMIUM=float(os.getenv("MAX_PREMIUM","65"))
 LOT_SIZE=int(os.getenv("BANKNIFTY_LOT_SIZE","30"))
 MAIN_TIMEFRAME="2"
-MAIN_TIMEFRAME_SECONDS=120
+MAIN_TIMEFRAME_SECONDS=300
 EARLY_TIMEFRAME="1"
-EARLY_TIMEFRAME_SECONDS=60
+EARLY_TIMEFRAME_SECONDS=180
 
 PAGE="""<!doctype html>
 <meta name="viewport" content="width=device-width,initial-scale=1">
