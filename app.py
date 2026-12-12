@@ -14,12 +14,12 @@ ACCESS_TOKEN=os.getenv("FYERS_ACCESS_TOKEN","")
 MIN_PREMIUM=float(os.getenv("MIN_PREMIUM","30"))
 MAX_PREMIUM=float(os.getenv("MAX_PREMIUM","65"))
 LOT_SIZE=int(os.getenv("BANKNIFTY_LOT_SIZE","30"))
-MAIN_TIMEFRAME="3"
-MAIN_TIMEFRAME_SECONDS=180
+MAIN_TIMEFRAME="5"
+MAIN_TIMEFRAME_SECONDS=300
 EARLY_TIMEFRAME="1"
 EARLY_TIMEFRAME_SECONDS=60
 
-PAGE="""<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="60"><style>body{font-family:Arial;background:#111;color:#eee;padding:16px}.card{background:#1d1d1d;padding:18px;border-radius:15px;margin:12px 0}.sig{font-size:38px;font-weight:bold}.call,.pass{color:#35d07f}.put,.fail{color:#ff5c6c}.wait,.neutral{color:#bbb}.row{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #333}.small{color:#aaa;font-size:13px;line-height:1.45}</style><h2>BankNifty 3-minute BALANCED Paper-Test</h2><div class="card"><h3>FYERS connection</h3><p class="small">Connect your FYERS account to load BankNifty index candles. Login is used only for market-data access; this app does not place orders.</p><a href="/login" style="display:inline-block;background:#2878e5;color:white;text-decoration:none;padding:12px 18px;border-radius:9px;font-weight:bold">Connect FYERS</a></div><div class="card"><b>Balanced mode ON · Paper testing only</b><p class="small">Completed candles only. One-candle fresh entry; two-candle reversal confirmation. No option-chain selection or order placement. Index volume may be unavailable; it is never fabricated or treated as a mandatory gate.</p></div><div class="card"><h3>Current paper signal</h3><div class="sig {{signal_cls}}">{{signal}}</div><div class="row"><span>Confirmed at (IST)</span><b>{{signal_time}}</b></div><div class="row"><span>Status / Core score</span><b>{{strength}} · {{score}}/4</b></div><div class="row"><span>Signal confirmation</span><b>{{pending_signal}} · {{pending_streak}}/2 candles</b></div><div class="row"><span>BankNifty spot</span><b>{{spot}}</b></div><p class="small">{{reason}}</p></div><div class="card"><h3>Market context</h3><div class="row"><span>15M trend</span><b>{{trend_15m}}</b></div><div class="row"><span>3M pattern</span><b>{{candle_pattern}} ({{pattern_direction}})</b></div><div class="row"><span>Pattern quality</span><b class="{{pattern_cls}}">{{pattern_confirmation}}</b></div><div class="row"><span>Breakout check</span><b>{{breakout}}</b></div><div class="row"><span>Volume data status</span><b>{{volume_status}}</b></div><div class="row"><span>1M warning</span><b>{{early_1m}}</b></div></div><div class="card"><h3>Core conditions</h3>{% for label,value in conditions_display %}<div class="row"><span>{{label}}</span><b class="{{'pass' if value=='PASS' else 'fail'}}">{{value}}</b></div>{% endfor %}</div><div class="card"><h3>Candle anatomy</h3><div class="row"><span>Body / range</span><b>{{body_ratio}}</b></div><div class="row"><span>Close location</span><b>{{close_location}}</b></div><div class="row"><span>Upper / lower wick</span><b>{{wick_info}}</b></div><div class="row"><span>Quality gate</span><b class="{{pattern_cls}}">{{pattern_gate}}</b></div><div class="row"><span>Confirmations</span><b>{{confirm_score}}/5</b></div></div><div class="card"><h3>Indicators</h3><div class="row"><span>Price</span><b>{{price}}</b></div><div class="row"><span>EMA 9 / 21</span><b>{{ema9}} / {{ema21}}</b></div><div class="row"><span>VWAP</span><b>{{vwap}}</b></div><div class="row"><span>RSI / ADX / ATR</span><b>{{rsi}} / {{adx}} / {{atr}}</b></div><div class="row"><span>Current / average volume</span><b>{{volume}} / {{avg_volume}}</b></div><div class="row"><span>Volume ratio</span><b>{{volume_ratio}}</b></div></div><div class="card"><h3>Reversal watch</h3><div class="sig wait" style="font-size:24px">{{reversal_status}}</div><div class="row"><span>Checks</span><b>{{reversal_score}}/3</b></div><div class="row"><span>Price / candle / RSI</span><b>{{rev_price}} / {{rev_candles}} / {{rev_rsi}}</b></div></div><div class="card"><h3>Recent signal changes</h3>{% for item in signal_history %}<div class="row"><span>{{item['signal']}}</span><b>{{item['time']}}</b></div>{% endfor %}<p class="small">Educational paper-test output only. No option recommendations, execution or guaranteed outcomes.</p></div>"""
+PAGE="""<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="60"><style>body{font-family:Arial;background:#111;color:#eee;padding:16px}.card{background:#1d1d1d;padding:18px;border-radius:15px;margin:12px 0}.sig{font-size:38px;font-weight:bold}.call,.pass{color:#35d07f}.put,.fail{color:#ff5c6c}.wait,.neutral{color:#bbb}.row{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #333}.small{color:#aaa;font-size:13px;line-height:1.45}</style><h2>BankNifty 5-minute BALANCED Paper-Test</h2><div class="card"><h3>FYERS connection</h3><p class="small">Connect your FYERS account to load BankNifty index candles. Login is used only for market-data access; this app does not place orders.</p><a href="/login" style="display:inline-block;background:#2878e5;color:white;text-decoration:none;padding:12px 18px;border-radius:9px;font-weight:bold">Connect FYERS</a></div><div class="card"><b>Balanced mode ON · Paper testing only</b><p class="small">Completed candles only. One-candle fresh entry; two-candle reversal confirmation. No option-chain selection or order placement. Index volume may be unavailable; it is never fabricated or treated as a mandatory gate.</p></div><div class="card"><h3>Current paper signal</h3><div class="sig {{signal_cls}}">{{signal}}</div><div class="row"><span>Confirmed at (IST)</span><b>{{signal_time}}</b></div><div class="row"><span>Status / Core score</span><b>{{strength}} · {{score}}/4</b></div><div class="row"><span>Signal confirmation</span><b>{{pending_signal}} · {{pending_streak}}/2 candles</b></div><div class="row"><span>BankNifty spot</span><b>{{spot}}</b></div><p class="small">{{reason}}</p></div><div class="card"><h3>Market context</h3><div class="row"><span>15M trend</span><b>{{trend_15m}}</b></div><div class="row"><span>5M pattern</span><b>{{candle_pattern}} ({{pattern_direction}})</b></div><div class="row"><span>Pattern quality</span><b class="{{pattern_cls}}">{{pattern_confirmation}}</b></div><div class="row"><span>Breakout check</span><b>{{breakout}}</b></div><div class="row"><span>Volume data status</span><b>{{volume_status}}</b></div><div class="row"><span>1M warning</span><b>{{early_1m}}</b></div></div><div class="card"><h3>Core conditions</h3>{% for label,value in conditions_display %}<div class="row"><span>{{label}}</span><b class="{{'pass' if value=='PASS' else 'fail'}}">{{value}}</b></div>{% endfor %}</div><div class="card"><h3>Candle anatomy</h3><div class="row"><span>Body / range</span><b>{{body_ratio}}</b></div><div class="row"><span>Close location</span><b>{{close_location}}</b></div><div class="row"><span>Upper / lower wick</span><b>{{wick_info}}</b></div><div class="row"><span>Quality gate</span><b class="{{pattern_cls}}">{{pattern_gate}}</b></div><div class="row"><span>Confirmations</span><b>{{confirm_score}}/5</b></div></div><div class="card"><h3>Indicators</h3><div class="row"><span>Price</span><b>{{price}}</b></div><div class="row"><span>EMA 9 / 21</span><b>{{ema9}} / {{ema21}}</b></div><div class="row"><span>VWAP</span><b>{{vwap}}</b></div><div class="row"><span>RSI / ADX / ATR</span><b>{{rsi}} / {{adx}} / {{atr}}</b></div><div class="row"><span>Current / average volume</span><b>{{volume}} / {{avg_volume}}</b></div><div class="row"><span>Volume ratio</span><b>{{volume_ratio}}</b></div></div><div class="card"><h3>Reversal watch</h3><div class="sig wait" style="font-size:24px">{{reversal_status}}</div><div class="row"><span>Checks</span><b>{{reversal_score}}/3</b></div><div class="row"><span>Price / candle / RSI</span><b>{{rev_price}} / {{rev_candles}} / {{rev_rsi}}</b></div></div><div class="card"><h3>Recent signal changes</h3>{% for item in signal_history %}<div class="row"><span>{{item['signal']}}</span><b>{{item['time']}}</b></div>{% endfor %}<p class="small">Educational paper-test output only. No option recommendations, execution or guaranteed outcomes.</p></div>"""
 
 def ema(values, period):
     if not values: return 0.0
@@ -71,7 +71,7 @@ def timeframe_bias(candles):
 
 
 def early_momentum_warning(candles, main_signal):
-    """Warning-only on 1M; never changes the 3M main signal."""
+    """Warning-only on 1M; never changes the 5M main signal."""
     if len(candles) < 30:
         return "Insufficient 1M data"
     closes=[float(x[4]) for x in candles]
@@ -88,8 +88,8 @@ def early_momentum_warning(candles, main_signal):
 
 
 def calc(candles, trend_15m="Insufficient data"):
-    """Balanced price-action analysis of completed 3-minute index candles."""
-    if len(candles)<35: raise ValueError("At least 35 completed 3-minute candles are required.")
+    """Balanced price-action analysis of completed 5-minute index candles."""
+    if len(candles)<35: raise ValueError("At least 35 completed 5-minute candles are required.")
     op=[float(x[1]) for x in candles]; hi=[float(x[2]) for x in candles]; lo=[float(x[3]) for x in candles]; cl=[float(x[4]) for x in candles]
     vol=[float(x[5]) if len(x)>5 and x[5] is not None else 0.0 for x in candles]
     for i in range(-60,0):
@@ -137,15 +137,15 @@ def calc(candles, trend_15m="Insufficient data"):
     call_conf=[adx>=14 and pdi>mdi,bull_candle,atr_ok,(bull_pat or bull_break_q),(not volume_valid or volume_ratio>=0.85)]
     put_conf=[adx>=14 and mdi>pdi,bear_candle,atr_ok,(bear_pat or bear_break_q),(not volume_valid or volume_ratio>=0.85)]
     cs=sum(call_core); ps=sum(put_core); cc=sum(call_conf); pc=sum(put_conf)
-    sig="WAIT"; strength="BALANCED — WAIT"; score=max(cs,ps); reason="No clear 3M direction yet; waiting for better alignment."
+    sig="WAIT"; strength="BALANCED — WAIT"; score=max(cs,ps); reason="No clear 5M direction yet; waiting for better alignment."
     selected=call_conf if cs>=ps else put_conf; chosen=call_core if cs>=ps else put_core
     # Higher timeframe is context: only an explicitly opposite trend vetoes a setup.
     if cs>=3 and cc>=3 and (bull_pat or bull_break_q or bull_candle) and trend_15m!="BEARISH":
         sig="CALL"; strength="PAPER TEST — BALANCED"; score=cs; selected=call_conf; chosen=call_core
-        reason="Bullish 3M momentum and candlestick/breakout confirmation passed."
+        reason="Bullish 5M momentum and candlestick/breakout confirmation passed."
     elif ps>=3 and pc>=3 and (bear_pat or bear_break_q or bear_candle) and trend_15m!="BULLISH":
         sig="PUT"; strength="PAPER TEST — BALANCED"; score=ps; selected=put_conf; chosen=put_core
-        reason="Bearish 3M momentum and candlestick/breakdown confirmation passed."
+        reason="Bearish 5M momentum and candlestick/breakdown confirmation passed."
     elif cs>=2 and (bull_break or bull_candle): reason="WATCH: bullish setup forming; waiting for alignment."
     elif ps>=2 and (bear_break or bear_candle): reason="WATCH: bearish setup forming; waiting for alignment."
     elif not volume_valid: reason="Index volume unavailable; shown as unavailable and not used as a mandatory gate."
@@ -167,7 +167,7 @@ def condition_class(value):
 
 # SQLite stores signal changes and reversal state. On Render, set SIGNAL_DB_PATH
 # to a file on a mounted persistent disk (for example /var/data/signals.sqlite3).
-SIGNAL_DB_PATH = os.getenv("SIGNAL_DB_PATH", "signal_history_3m.sqlite3")
+SIGNAL_DB_PATH = os.getenv("SIGNAL_DB_PATH", "signal_history_5m_balanced.sqlite3")
 IST = timezone(timedelta(hours=5, minutes=30))
 REVERSAL_STATE = {"direction": None, "last_timestamp": None, "streak": 0}
 
@@ -223,7 +223,7 @@ def evaluate_completed_history(completed_candles, trend_15m="Insufficient data")
     """Balanced signal filter: quicker first entry, confirmed reversals, and WAIT hysteresis."""
     global REVERSAL_STATE
     if len(completed_candles) < 60:
-        raise ValueError("Not enough completed 3-minute candles for signal calculation.")
+        raise ValueError("Not enough completed 5-minute candles for signal calculation.")
 
     with db_connect() as conn:
         row=conn.execute("SELECT * FROM signal_state WHERE id=1").fetchone()
