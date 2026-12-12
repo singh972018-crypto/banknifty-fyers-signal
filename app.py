@@ -19,7 +19,7 @@ MAIN_TIMEFRAME_SECONDS=180
 EARLY_TIMEFRAME="1"
 EARLY_TIMEFRAME_SECONDS=60
 
-PAGE="""<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="60"><style>body{font-family:Arial;background:#111;color:#eee;padding:16px}.card{background:#1d1d1d;padding:18px;border-radius:15px;margin:12px 0}.sig{font-size:38px;font-weight:bold}.call,.pass{color:#35d07f}.put,.fail{color:#ff5c6c}.wait,.neutral{color:#bbb}.row{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #333}.small{color:#aaa;font-size:13px;line-height:1.45}</style><h2>BankNifty 3-minute STRICT Paper-Test</h2><div class="card"><h3>FYERS connection</h3><p class="small">Connect your FYERS account to load BankNifty index candles. Login is used only for market-data access; this app does not place orders.</p><a href="/login" style="display:inline-block;background:#2878e5;color:white;text-decoration:none;padding:12px 18px;border-radius:9px;font-weight:bold">Connect FYERS</a></div><div class="card"><b>Strict mode ON · Paper testing only</b><p class="small">Completed candles only. No option-chain selection or order placement. Index volume may be unavailable; it is never fabricated or treated as a mandatory gate.</p></div><div class="card"><h3>Current paper signal</h3><div class="sig {{signal_cls}}">{{signal}}</div><div class="row"><span>Confirmed at (IST)</span><b>{{signal_time}}</b></div><div class="row"><span>Status / Core score</span><b>{{strength}} · {{score}}/4</b></div><div class="row"><span>BankNifty spot</span><b>{{spot}}</b></div><p class="small">{{reason}}</p></div><div class="card"><h3>Market context</h3><div class="row"><span>15M trend</span><b>{{trend_15m}}</b></div><div class="row"><span>3M pattern</span><b>{{candle_pattern}} ({{pattern_direction}})</b></div><div class="row"><span>Pattern quality</span><b class="{{pattern_cls}}">{{pattern_confirmation}}</b></div><div class="row"><span>Breakout check</span><b>{{breakout}}</b></div><div class="row"><span>Volume data status</span><b>{{volume_status}}</b></div><div class="row"><span>1M warning</span><b>{{early_1m}}</b></div></div><div class="card"><h3>Core conditions</h3>{% for label,value in conditions_display %}<div class="row"><span>{{label}}</span><b class="{{'pass' if value=='PASS' else 'fail'}}">{{value}}</b></div>{% endfor %}</div><div class="card"><h3>Candle anatomy</h3><div class="row"><span>Body / range</span><b>{{body_ratio}}</b></div><div class="row"><span>Close location</span><b>{{close_location}}</b></div><div class="row"><span>Upper / lower wick</span><b>{{wick_info}}</b></div><div class="row"><span>Quality gate</span><b class="{{pattern_cls}}">{{pattern_gate}}</b></div><div class="row"><span>Confirmations</span><b>{{confirm_score}}/5</b></div></div><div class="card"><h3>Indicators</h3><div class="row"><span>Price</span><b>{{price}}</b></div><div class="row"><span>EMA 9 / 21</span><b>{{ema9}} / {{ema21}}</b></div><div class="row"><span>VWAP</span><b>{{vwap}}</b></div><div class="row"><span>RSI / ADX / ATR</span><b>{{rsi}} / {{adx}} / {{atr}}</b></div><div class="row"><span>Current / average volume</span><b>{{volume}} / {{avg_volume}}</b></div><div class="row"><span>Volume ratio</span><b>{{volume_ratio}}</b></div></div><div class="card"><h3>Reversal watch</h3><div class="sig wait" style="font-size:24px">{{reversal_status}}</div><div class="row"><span>Checks</span><b>{{reversal_score}}/3</b></div><div class="row"><span>Price / candle / RSI</span><b>{{rev_price}} / {{rev_candles}} / {{rev_rsi}}</b></div></div><div class="card"><h3>Recent signal changes</h3>{% for item in signal_history %}<div class="row"><span>{{item['signal']}}</span><b>{{item['time']}}</b></div>{% endfor %}<p class="small">Educational paper-test output only. No option recommendations, execution or guaranteed outcomes.</p></div>"""
+PAGE="""<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="60"><style>body{font-family:Arial;background:#111;color:#eee;padding:16px}.card{background:#1d1d1d;padding:18px;border-radius:15px;margin:12px 0}.sig{font-size:38px;font-weight:bold}.call,.pass{color:#35d07f}.put,.fail{color:#ff5c6c}.wait,.neutral{color:#bbb}.row{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #333}.small{color:#aaa;font-size:13px;line-height:1.45}</style><h2>BankNifty 3-minute STRICT Paper-Test</h2><div class="card"><h3>FYERS connection</h3><p class="small">Connect your FYERS account to load BankNifty index candles. Login is used only for market-data access; this app does not place orders.</p><a href="/login" style="display:inline-block;background:#2878e5;color:white;text-decoration:none;padding:12px 18px;border-radius:9px;font-weight:bold">Connect FYERS</a></div><div class="card"><b>Strict mode ON · Paper testing only</b><p class="small">Completed candles only. No option-chain selection or order placement. Index volume may be unavailable; it is never fabricated or treated as a mandatory gate.</p></div><div class="card"><h3>Current paper signal</h3><div class="sig {{signal_cls}}">{{signal}}</div><div class="row"><span>Confirmed at (IST)</span><b>{{signal_time}}</b></div><div class="row"><span>Status / Core score</span><b>{{strength}} · {{score}}/4</b></div><div class="row"><span>Pending confirmation</span><b>{{pending_signal}} · {{pending_streak}}/2 candles</b></div><div class="row"><span>BankNifty spot</span><b>{{spot}}</b></div><p class="small">{{reason}}</p></div><div class="card"><h3>Market context</h3><div class="row"><span>15M trend</span><b>{{trend_15m}}</b></div><div class="row"><span>3M pattern</span><b>{{candle_pattern}} ({{pattern_direction}})</b></div><div class="row"><span>Pattern quality</span><b class="{{pattern_cls}}">{{pattern_confirmation}}</b></div><div class="row"><span>Breakout check</span><b>{{breakout}}</b></div><div class="row"><span>Volume data status</span><b>{{volume_status}}</b></div><div class="row"><span>1M warning</span><b>{{early_1m}}</b></div></div><div class="card"><h3>Core conditions</h3>{% for label,value in conditions_display %}<div class="row"><span>{{label}}</span><b class="{{'pass' if value=='PASS' else 'fail'}}">{{value}}</b></div>{% endfor %}</div><div class="card"><h3>Candle anatomy</h3><div class="row"><span>Body / range</span><b>{{body_ratio}}</b></div><div class="row"><span>Close location</span><b>{{close_location}}</b></div><div class="row"><span>Upper / lower wick</span><b>{{wick_info}}</b></div><div class="row"><span>Quality gate</span><b class="{{pattern_cls}}">{{pattern_gate}}</b></div><div class="row"><span>Confirmations</span><b>{{confirm_score}}/5</b></div></div><div class="card"><h3>Indicators</h3><div class="row"><span>Price</span><b>{{price}}</b></div><div class="row"><span>EMA 9 / 21</span><b>{{ema9}} / {{ema21}}</b></div><div class="row"><span>VWAP</span><b>{{vwap}}</b></div><div class="row"><span>RSI / ADX / ATR</span><b>{{rsi}} / {{adx}} / {{atr}}</b></div><div class="row"><span>Current / average volume</span><b>{{volume}} / {{avg_volume}}</b></div><div class="row"><span>Volume ratio</span><b>{{volume_ratio}}</b></div></div><div class="card"><h3>Reversal watch</h3><div class="sig wait" style="font-size:24px">{{reversal_status}}</div><div class="row"><span>Checks</span><b>{{reversal_score}}/3</b></div><div class="row"><span>Price / candle / RSI</span><b>{{rev_price}} / {{rev_candles}} / {{rev_rsi}}</b></div></div><div class="card"><h3>Recent signal changes</h3>{% for item in signal_history %}<div class="row"><span>{{item['signal']}}</span><b>{{item['time']}}</b></div>{% endfor %}<p class="small">Educational paper-test output only. No option recommendations, execution or guaranteed outcomes.</p></div>"""
 
 def ema(values, period):
     if not values: return 0.0
@@ -191,6 +191,11 @@ def init_db():
             candle_ts INTEGER NOT NULL, confirmed_at TEXT NOT NULL,
             UNIQUE(signal, candle_ts)
         )""")
+        conn.execute("""CREATE TABLE IF NOT EXISTS signal_filter_state (
+            id INTEGER PRIMARY KEY CHECK(id=1), pending_signal TEXT,
+            pending_streak INTEGER NOT NULL DEFAULT 0
+        )""")
+        conn.execute("INSERT OR IGNORE INTO signal_filter_state(id,pending_signal,pending_streak) VALUES(1,NULL,0)")
 
 
 def candle_epoch(candle):
@@ -215,24 +220,27 @@ def save_signal_state(conn, last_ts, signal, signal_time, reversal_state):
 
 
 def evaluate_completed_history(completed_candles, trend_15m="Insufficient data"):
-    """Replay new completed candles once; persist every CALL/PUT/WAIT transition."""
+    """Stabilize completed-candle signals with a two-candle confirmation/hysteresis filter."""
     global REVERSAL_STATE
     if len(completed_candles) < 60:
-        raise ValueError("Not enough completed 2-minute candles for signal calculation.")
+        raise ValueError("Not enough completed 3-minute candles for signal calculation.")
 
     with db_connect() as conn:
         row=conn.execute("SELECT * FROM signal_state WHERE id=1").fetchone()
+        filt=conn.execute("SELECT * FROM signal_filter_state WHERE id=1").fetchone()
+        pending_signal=filt["pending_signal"] if filt else None
+        pending_streak=int(filt["pending_streak"] or 0) if filt else 0
         if row:
             REVERSAL_STATE={"direction":row["reversal_direction"],
                 "last_timestamp":row["reversal_last_timestamp"],
                 "streak":int(row["reversal_streak"] or 0)}
             last_processed=int(row["last_processed_ts"] or 0)
-            current_signal=row["signal"]
+            current_signal=row["signal"] or "WAIT"
             signal_time=row["signal_time"] or "—"
         else:
             REVERSAL_STATE={"direction":None,"last_timestamp":None,"streak":0}
             last_processed=0
-            current_signal=None
+            current_signal="WAIT"
             signal_time="—"
 
         latest_result=None
@@ -243,32 +251,51 @@ def evaluate_completed_history(completed_candles, trend_15m="Insufficient data")
                 continue
             result=calc(prefix, trend_15m)
             result=apply_reversal_filter(prefix,result)
-            new_signal=result["signal"]
-            if new_signal != current_signal:
-                signal_time=ist_confirmed_time(prefix[-1])
-                conn.execute("INSERT OR IGNORE INTO signal_events(signal,candle_ts,confirmed_at) VALUES(?,?,?)",
-                             (new_signal,candle_ts,signal_time))
-                current_signal=new_signal
+            raw_signal=result["signal"]
+
+            # A direction must persist for 2 completed 3M candles before activation.
+            # A live direction is held through one noisy WAIT candle; two WAIT candles exit it.
+            if raw_signal == current_signal:
+                pending_signal=None; pending_streak=0
+            else:
+                if raw_signal == pending_signal:
+                    pending_streak += 1
+                else:
+                    pending_signal=raw_signal; pending_streak=1
+                if pending_streak >= 2:
+                    current_signal=raw_signal
+                    signal_time=ist_confirmed_time(prefix[-1])
+                    conn.execute("INSERT OR IGNORE INTO signal_events(signal,candle_ts,confirmed_at) VALUES(?,?,?)",
+                                 (current_signal,candle_ts,signal_time))
+                    pending_signal=None; pending_streak=0
+
+            result["raw_signal"] = raw_signal
+            result["signal"] = current_signal
+            if raw_signal != current_signal:
+                result["strength"] = "STABILIZING — PAPER TEST"
+                result["reason"] = f"{current_signal} held; waiting for second completed candle confirmation of {raw_signal}."
+            elif current_signal in ("CALL", "PUT"):
+                result["strength"] = "PAPER TEST — STABILIZED"
+            result["pending_signal"] = pending_signal or "None"
+            result["pending_streak"] = pending_streak
             last_processed=candle_ts
             save_signal_state(conn,last_processed,current_signal,signal_time,REVERSAL_STATE)
+            conn.execute("UPDATE signal_filter_state SET pending_signal=?,pending_streak=? WHERE id=1",(pending_signal,pending_streak))
             latest_result=result
 
-        # If no new candle arrived, calculate the latest display without advancing state.
         if latest_result is None:
-            result=calc(completed_candles, trend_15m)
-            result=apply_reversal_filter(completed_candles,result)
-            latest_result=result
-            # If database is new or has no state yet, initialize safely from this result.
-            if current_signal is None:
-                current_signal=result["signal"]
-                signal_time=ist_confirmed_time(completed_candles[-1])
+            latest_result=calc(completed_candles, trend_15m)
+            latest_result=apply_reversal_filter(completed_candles,latest_result)
+            latest_result["raw_signal"]=latest_result["signal"]
+            latest_result["signal"]=current_signal
+            latest_result["pending_signal"]=pending_signal or "None"
+            latest_result["pending_streak"]=pending_streak
+            if current_signal in ("CALL","PUT"):
+                latest_result["strength"]="PAPER TEST — STABILIZED"
+            if not row:
                 last_processed=candle_epoch(completed_candles[-1])
-                conn.execute("INSERT OR IGNORE INTO signal_events(signal,candle_ts,confirmed_at) VALUES(?,?,?)",
-                             (current_signal,last_processed,signal_time))
                 save_signal_state(conn,last_processed,current_signal,signal_time,REVERSAL_STATE)
 
-        # Keep display signal and persisted state aligned with the last completed candle.
-        # Display latest calculated completed-candle result; DB is for event history.
         events=conn.execute("SELECT signal,confirmed_at FROM signal_events ORDER BY candle_ts DESC,id DESC LIMIT 8").fetchall()
         history=[{"signal":e["signal"],"time":e["confirmed_at"]} for e in events]
         return latest_result, (signal_time or "—"), history
@@ -336,7 +363,7 @@ def apply_reversal_filter(candles, result):
 
 @app.route("/")
 def home():
-    base=dict(signal="WAIT",signal_cls="wait",signal_time="—",strength="Waiting for data",score=0,spot="—",reason="Connect FYERS data.",trend_15m="—",candle_pattern="—",pattern_direction="—",pattern_confirmation="—",pattern_cls="neutral",breakout="—",volume_status="—",early_1m="—",conditions_display=[],body_ratio="—",close_location="—",wick_info="—",pattern_gate="—",confirm_score=0,price="—",ema9="—",ema21="—",vwap="—",rsi="—",adx="—",atr="—",volume="—",avg_volume="—",volume_ratio="—",reversal_status="Waiting for data",reversal_score=0,rev_price="—",rev_candles="—",rev_rsi="—",signal_history=[])
+    base=dict(signal="WAIT",signal_cls="wait",signal_time="—",strength="Waiting for data",score=0,spot="—",reason="Connect FYERS data.",trend_15m="—",candle_pattern="—",pattern_direction="—",pattern_confirmation="—",pattern_cls="neutral",breakout="—",volume_status="—",early_1m="—",conditions_display=[],body_ratio="—",close_location="—",wick_info="—",pattern_gate="—",confirm_score=0,price="—",ema9="—",ema21="—",vwap="—",rsi="—",adx="—",atr="—",volume="—",avg_volume="—",volume_ratio="—",reversal_status="Waiting for data",reversal_score=0,rev_price="—",rev_candles="—",rev_rsi="—",signal_history=[],pending_signal="None",pending_streak=0)
     if not ACCESS_TOKEN: return render_template_string(PAGE,**base)
     try:
         fy=fyersModel.FyersModel(client_id=CLIENT_ID,token=ACCESS_TOKEN,is_async=False,log_path="")
@@ -349,11 +376,9 @@ def home():
         result,st,history=evaluate_completed_history(candles,trend)
         try: early=early_momentum_warning(fetch("1",60),result["signal"])
         except Exception: early="1M data unavailable"
-        if result["signal"] in ("CALL","PUT") and "weakening" in early.lower():
-            result["signal"]="WAIT"; result["strength"]="STRICT FILTER — MOMENTUM WARNING"; result["reason"]="WAIT: lower-timeframe momentum warning is active."
         cond=result["conditions"]
         display=[("EMA 9 / EMA 21",cond[0]),("Price vs VWAP",cond[1]),("RSI Momentum",cond[2]),("Volume",cond[3]),("15M trend context", trend)]
-        return render_template_string(PAGE,signal=result["signal"],signal_cls=result["signal"].lower(),signal_time=st,strength=result["strength"],score=result["score"],spot=round(result["spot"],2),reason=result["reason"],trend_15m=trend,candle_pattern=result["candle_pattern"],pattern_direction=result["pattern_direction"],pattern_confirmation=result["pattern_confirmation"],pattern_cls="pass" if result["pattern_gate"]=="PASS" else "fail",breakout=result.get("breakout","—"),volume_status=result.get("volume_status","—"),early_1m=early,conditions_display=display,body_ratio=f'{result["body_ratio"]:.2f}',close_location=f'{result["close_location"]:.2f}',wick_info=result["wick_info"],pattern_gate=result["pattern_gate"],confirm_score=result["confirm_score"],price=round(result["spot"],2),ema9=round(result["ema9"],2),ema21=round(result["ema21"],2),vwap="—" if result["vwap"] is None else round(result["vwap"],2),rsi=round(result["rsi"],2),adx=round(result["adx"],1),atr=round(result["atr"],2),volume=round(result["volume"],0),avg_volume=round(result["avg_volume"],0),volume_ratio="UNAVAILABLE" if result["volume_ratio"] is None else round(result["volume_ratio"],2),reversal_status=result.get("reversal_status","—"),reversal_score=result.get("reversal_score",0),rev_price=result.get("rev_price","—"),rev_candles=result.get("rev_candles","—"),rev_rsi=result.get("rev_rsi","—"),signal_history=history)
+        return render_template_string(PAGE,signal=result["signal"],signal_cls=result["signal"].lower(),signal_time=st,strength=result["strength"],score=result["score"],spot=round(result["spot"],2),reason=result["reason"],trend_15m=trend,candle_pattern=result["candle_pattern"],pattern_direction=result["pattern_direction"],pattern_confirmation=result["pattern_confirmation"],pattern_cls="pass" if result["pattern_gate"]=="PASS" else "fail",breakout=result.get("breakout","—"),volume_status=result.get("volume_status","—"),early_1m=early,conditions_display=display,body_ratio=f'{result["body_ratio"]:.2f}',close_location=f'{result["close_location"]:.2f}',wick_info=result["wick_info"],pattern_gate=result["pattern_gate"],confirm_score=result["confirm_score"],price=round(result["spot"],2),ema9=round(result["ema9"],2),ema21=round(result["ema21"],2),vwap="—" if result["vwap"] is None else round(result["vwap"],2),rsi=round(result["rsi"],2),adx=round(result["adx"],1),atr=round(result["atr"],2),volume=round(result["volume"],0),avg_volume=round(result["avg_volume"],0),volume_ratio="UNAVAILABLE" if result["volume_ratio"] is None else round(result["volume_ratio"],2),reversal_status=result.get("reversal_status","—"),reversal_score=result.get("reversal_score",0),rev_price=result.get("rev_price","—"),rev_candles=result.get("rev_candles","—"),rev_rsi=result.get("rev_rsi","—"),signal_history=history,pending_signal=result.get("pending_signal","None"),pending_streak=result.get("pending_streak",0))
     except Exception as e:
         base["reason"]="Data/calculation error: "+str(e)[:160]; base["strength"]="WAIT — DATA ERROR"
         return render_template_string(PAGE,**base)
