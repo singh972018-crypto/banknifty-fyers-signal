@@ -1,8 +1,8 @@
 import os
 import sqlite3
+import requests
 from datetime import datetime, timedelta, timezone
 from flask import Flask, request, redirect, render_template_string
-import requests
 from fyers_apiv3 import fyersModel
 
 app = Flask(__name__)
@@ -11,104 +11,75 @@ CLIENT_ID=os.getenv("FYERS_CLIENT_ID","")
 SECRET=os.getenv("FYERS_SECRET","")
 REDIRECT_URI=os.getenv("FYERS_REDIRECT_URI", os.getenv("RENDER_EXTERNAL_URL","").rstrip("/") + "/callback")
 ACCESS_TOKEN=os.getenv("FYERS_ACCESS_TOKEN","")
-MIN_PREMIUM=float(os.getenv("MIN_PREMIUM","30"))
-MAX_PREMIUM=float(os.getenv("MAX_PREMIUM","65"))
-LOT_SIZE=int(os.getenv("BANKNIFTY_LOT_SIZE","30"))
+INDEX_SYMBOL=os.getenv("FYERS_INDEX_SYMBOL", "NSE:NIFTY50-INDEX")
 MAIN_TIMEFRAME="3"
 MAIN_TIMEFRAME_SECONDS=180
 EARLY_TIMEFRAME="2"
 EARLY_TIMEFRAME_SECONDS=120
+# Update this environment variable if the exchange revises NIFTY lot size.
+NIFTY_LOT_SIZE=int(os.getenv("NIFTY_LOT_SIZE", "75"))
 
 PAGE="""<!doctype html>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="refresh" content="60">
 <style>
-body{font-family:Arial;background:#111;color:#eee;padding:18px}
-.card{background:#1d1d1d;padding:20px;border-radius:16px;margin-bottom:12px}
-.sig{font-size:44px;font-weight:bold}.call{color:#35d07f}.put{color:#ff5c6c}.wait{color:#bbb}
-.row{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #333}
+body{font-family:Arial;background:#111;color:#eee;padding:18px;max-width:900px;margin:auto}
+.card{background:#1d1d1d;padding:18px;border-radius:14px;margin-bottom:12px}
+.sig{font-size:42px;font-weight:bold}.call{color:#35d07f}.put{color:#ff5c6c}.wait{color:#bbb}
+.row{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #333}
 .pass{color:#35d07f;font-weight:bold}.fail{color:#ff5c6c;font-weight:bold}.neutral{color:#bbb}
 .small{color:#aaa;font-size:13px}.debug{font-size:14px;line-height:1.5}
-a{color:white;background:#333;padding:12px;border-radius:10px;text-decoration:none}
+a{color:white;background:#333;padding:12px;border-radius:10px;text-decoration:none;display:inline-block}
 </style>
-<h2>BankNifty 3-minute Paper-Test Strategy</h2>
-<div class="card"><b>🔄 Auto-refresh: ON</b><br><span class="small">Page refreshes every minute; main signal updates only after a completed 3-minute candle.</span></div>
-<div class="card"><h3>🟢 LIVE ANALYSIS A — Budget band ₹2,000</h3>
-<div class="sig {{sig_a_cls}}">{{sig_a}}</div>
+<h2>NIFTY 50 — 3-minute Balanced Paper-Test</h2>
+<div class="card"><b>🔄 Auto-refresh: ON</b><br><span class="small">Dashboard refreshes every minute; the main signal is evaluated only on a fully completed 3-minute NIFTY 50 candle.</span></div>
+<div class="card"><h3>📊 NIFTY 50 Index Signal</h3>
+<div class="sig {{cls}}">{{signal}}</div>
 <div class="row"><span>Signal confirmed at (IST)</span><b>{{signal_time}}</b></div>
-<p><b>{{strength_a}}</b> &nbsp; Score: <b>{{score_a}}/4</b> &nbsp; <span class="small">Signal comes from live BankNifty indicators</span></p>
-<div class="row"><span>BankNifty spot</span><b>{{spot}}</b></div>
-<div class="row"><span>Reference option</span><b>{{contract_a}}</b></div>
-<div class="row"><span>Live premium</span><b>₹{{premium_a}}</b></div>
-<div class="row"><span>Approx. 1-lot value</span><b>₹{{cost_a}}</b></div>
-<p class="small">Live-market reference only. No order placement is performed by this app.</p></div>
-
-<div class="card"><h3>🔵 LIVE ANALYSIS B — 1-Lot Budget ₹2,001–₹5,000</h3>
-<div class="sig {{sig_b_cls}}">{{sig_b}}</div>
-<div class="row"><span>Signal confirmed at (IST)</span><b>{{signal_time}}</b></div>
-<p><b>{{strength_b}}</b> &nbsp; Score: <b>{{score_b}}/4</b> &nbsp; <span class="small">Signal comes from live BankNifty indicators</span></p>
-<div class="row"><span>BankNifty spot</span><b>{{spot}}</b></div>
-<div class="row"><span>Reference option</span><b>{{contract_b}}</b></div>
-<div class="row"><span>Live premium</span><b>₹{{premium_b}}</b></div>
-<div class="row"><span>Approx. 1-lot value</span><b>₹{{cost_b}}</b></div>
-<p class="small">Live-market reference only. No order placement is performed by this app.</p></div>
-
-<div class="card"><h3>🟣 LIVE ANALYSIS C — 1-Lot Budget ₹5,001+ / Unlimited</h3>
-<div class="sig {{sig_c_cls}}">{{sig_c}}</div>
-<div class="row"><span>Signal confirmed at (IST)</span><b>{{signal_time}}</b></div>
-<p><b>{{strength_c}}</b> &nbsp; Score: <b>{{score_c}}/4</b> &nbsp; <span class="small">Signal comes from live BankNifty indicators</span></p>
-<div class="row"><span>BankNifty spot</span><b>{{spot}}</b></div>
-<div class="row"><span>Reference option</span><b>{{contract_c}}</b></div>
-<div class="row"><span>Live premium</span><b>₹{{premium_c}}</b></div>
-<div class="row"><span>Approx. 1-lot value</span><b>₹{{cost_c}}</b></div>
-<div class="row"><span>Confirmation score</span><b>{{conf_c}}/5</b></div>
-<p class="small">Chosen from the live indicator/confirmation score; this is not a prediction of future price.</p></div>
+<div class="row"><span>Signal strength</span><b>{{strength}}</b></div>
+<div class="row"><span>Core score</span><b>{{score}}/4</b></div>
+<div class="row"><span>NIFTY 50 spot</span><b>{{spot}}</b></div>
+<p class="small">Index signal is for research. Budget cards below only estimate option contract cost; no orders are placed.</p></div>
+<div class="card"><h3>💰 Nearest Weekly Expiry — Budget Option Watch</h3>
+<div class="row"><span>Selected expiry</span><b>{{weekly_expiry}}</b></div>
+<div class="row"><span>Assumed NIFTY lot size</span><b>{{lot_size}}</b></div>
+<div class="small">Contracts are filtered to the nearest available future expiry returned by FYERS. Estimated 1-lot cost = premium × lot size; taxes and charges are excluded.</div>
+{% for item in budget_cards %}<div class="row"><span><b>{{item['range']}}</b><br><span class="small">{{item['symbol']}}</span></span><b>{{item['premium']}} / unit<br>₹{{item['cost']}}</b></div>{% endfor %}
+<p class="small">No matching contract means no option was found in that budget range for the current signal and selected expiry. Premiums change continuously.</p></div>
 <div class="card"><h3>🧭 Multi-Timeframe Context</h3>
 <div class="row"><span>15-minute trend filter</span><b>{{trend_15m}}</b></div>
 <div class="row"><span>3-minute candlestick pattern</span><b>{{candle_pattern}}</b></div>
 <div class="row"><span>Pattern confirmation</span><b>{{pattern_confirmation}}</b></div>
 <div class="row"><span>2-minute early warning</span><b>{{early_2m}}</b></div>
-<p class="small">15M is context, 3M is the main signal, and 2M is warning-only. A 2M reading never creates a standalone CALL/PUT signal.</p></div>
-<div class="card"><h3>📊 4 Core Signal Conditions</h3>
-<div class="debug">
+<p class="small">15M is context, 3M is the main signal, and 2M is warning-only. A 2M reading cannot create a standalone signal.</p></div>
+<div class="card"><h3>📊 4 Core Signal Conditions</h3><div class="debug">
 <div class="row"><span>1. EMA 9 / EMA 21 Trend</span><b class="{{c1_cls}}">{{c1}}</b></div>
 <div class="row"><span>2. Price vs VWAP</span><b class="{{c2_cls}}">{{c2}}</b></div>
 <div class="row"><span>3. RSI Momentum</span><b class="{{c3_cls}}">{{c3}}</b></div>
 <div class="row"><span>4. Volume Confirmation</span><b class="{{c4_cls}}">{{c4}}</b></div>
 </div></div>
-<div class="card"><h3>🕒 Recent Signal Changes</h3>
-{% if signal_history %}
-{% for item in signal_history %}
-<div class="row"><span>{{item["signal"]}}</span><b>{{item["time"]}}</b></div>
-{% endfor %}
-{% else %}<span class="small">No saved signal changes yet.</span>{% endif %}
-<p class="small">Main signal times are based on completed 3-minute candles (IST).</p></div>
 <div class="card"><h3>🔄 Reversal Watch (Balanced)</h3>
-<div class="sig {{reversal_cls}}" style="font-size:28px">{{reversal_status}}</div>
+<div class="sig {{reversal_cls}}" style="font-size:27px">{{reversal_status}}</div>
 <div class="row"><span>Reversal checks</span><b>{{reversal_score}}/3</b></div>
 <div class="row"><span>Price vs EMA 9</span><b>{{rev_price}}</b></div>
 <div class="row"><span>Recent candle direction</span><b>{{rev_candles}}</b></div>
 <div class="row"><span>RSI momentum</span><b>{{rev_rsi}}</b></div>
-<p class="small">Warning is informational. A confirmed reversal changes the signal to WAIT; it does not automatically reverse CALL/PUT.</p></div>
+<p class="small">Reversal warning is informational; confirmed reversal moves the index signal to WAIT, not directly to the opposite direction.</p></div>
 <div class="card"><h3>🧭 Strength Confirmations</h3>
 <div class="row"><span>ADX + DI Trend Strength</span><b class="{{x1_cls}}">{{x1}}</b></div>
 <div class="row"><span>Candle Confirmation</span><b class="{{x2_cls}}">{{x2}}</b></div>
-<div class="row"><span>ATR Volatility</span><b class="{{x3_cls}}">{{x3}}</b></div>
-</div>
+<div class="row"><span>ATR Volatility</span><b class="{{x3_cls}}">{{x3}}</b></div></div>
 <div class="card"><h3>📈 Indicator Data</h3>
-<div class="row"><span>Price</span><b>{{price}}</b></div>
-<div class="row"><span>EMA 9</span><b>{{ema9}}</b></div>
-<div class="row"><span>EMA 21</span><b>{{ema21}}</b></div>
-<div class="row"><span>VWAP</span><b>{{vwap}}</b></div>
-<div class="row"><span>RSI</span><b>{{rsi}}</b></div>
-<div class="row"><span>Current Volume</span><b>{{volume}}</b></div>
-<div class="row"><span>Average Volume</span><b>{{avg_volume}}</b></div>
-<div class="row"><span>ADX</span><b>{{adx}}</b></div>
-<div class="row"><span>ATR</span><b>{{atr}}</b></div>
-<div class="row"><span>Candle Range</span><b>{{candle_range}}</b></div>
-</div>
-<div class="card"><p>Educational / paper-testing analysis only. No order placement. Not a recommendation or guaranteed outcome.</p>
-<p class="small">Paper-test reference levels from current option premium and 3-minute signal; not guaranteed execution prices.</p></div>
+<div class="row"><span>Price</span><b>{{price}}</b></div><div class="row"><span>EMA 9</span><b>{{ema9}}</b></div>
+<div class="row"><span>EMA 21</span><b>{{ema21}}</b></div><div class="row"><span>VWAP</span><b>{{vwap}}</b></div>
+<div class="row"><span>RSI</span><b>{{rsi}}</b></div><div class="row"><span>Current Volume</span><b>{{volume}}</b></div>
+<div class="row"><span>Average Volume</span><b>{{avg_volume}}</b></div><div class="row"><span>ADX</span><b>{{adx}}</b></div>
+<div class="row"><span>ATR</span><b>{{atr}}</b></div><div class="row"><span>Candle Range</span><b>{{candle_range}}</b></div></div>
+<div class="card"><h3>🕒 Recent Signal Changes</h3>
+{% if signal_history %}{% for item in signal_history %}<div class="row"><span>{{item["signal"]}}</span><b>{{item["time"]}}</b></div>{% endfor %}
+{% else %}<span class="small">No saved signal changes yet.</span>{% endif %}
+<p class="small">History records transitions from completed 3-minute candles.</p></div>
+<div class="card"><p>Educational research / paper-testing only. No order placement or guaranteed outcome.</p></div>
 <br><a href="/login">Connect FYERS</a>
 """
 
@@ -184,7 +155,7 @@ def calc(candles):
     low=[float(x[3]) for x in candles]
     volume=[float(x[5]) for x in candles]
     if len(close)<60:
-        raise ValueError("Not enough 3-minute candles for signal calculation.")
+        raise ValueError("Not enough 3-minute NIFTY 50 candles for signal calculation.")
 
     price=close[-1]
     e9=ema(close[-60:],9)
@@ -321,29 +292,64 @@ def calc(candles):
             "candle_pattern":pattern_name,"pattern_direction":pattern_direction,
             "pattern_confirmation":pattern_confirmation}
 
-def pick_budget_option(spot, signal, min_cost=0, max_cost=None, exclude_symbols=None):
-    """Select by TOTAL 1-lot value = option premium × lot size."""
+def get_nearest_weekly_expiry_options(signal, spot):
+    """Fetch only the nearest available future NIFTY expiry and estimate 1-lot costs."""
     headers={"Authorization":f"{CLIENT_ID}:{ACCESS_TOKEN}"}
-    params={"symbol":"NSE:NIFTYBANK-INDEX","strikecount":25,"greeks":"1"}
-    r=requests.get("https://api-t1.fyers.in/data/options-chain-v3",headers=headers,params=params,timeout=12)
-    r.raise_for_status()
-    chain=r.json().get("data",{}).get("optionsChain",[])
-    typ="CE" if signal=="CALL" else "PE"; excluded=set(exclude_symbols or [])
-    def is_type(x):
-        ot=str(x.get("option_type","")).upper(); sym=str(x.get("symbol","")).upper()
-        return ot==typ or sym.endswith(typ)
-    legs=[]
-    for x in chain:
+    endpoint="https://api-t1.fyers.in/data/options-chain-v3"
+    params={"symbol":INDEX_SYMBOL,"strikecount":50,"greeks":"1"}
+    response=requests.get(endpoint,headers=headers,params=params,timeout=15)
+    response.raise_for_status()
+    data=response.json().get("data",{})
+    expiries=data.get("expiryData",[]) or []
+    now_epoch=int(datetime.now(timezone.utc).timestamp())
+    valid=[]
+    for e in expiries:
         try:
-            premium=float(x.get("ltp",0) or 0); strike=float(x.get("strike_price",spot) or spot)
-            volume=float(x.get("volume",0) or 0); oi=float(x.get("oi",0) or 0)
-        except Exception: continue
-        symbol=x.get("symbol","—"); total=premium*LOT_SIZE
-        if is_type(x) and premium>0 and symbol not in excluded and total>=float(min_cost) and (max_cost is None or total<=float(max_cost)):
-            legs.append({"symbol":symbol,"premium":premium,"total":total,"strike":strike,"volume":volume,"oi":oi})
-    if not legs: return None
-    x=min(legs,key=lambda z:(abs(z["strike"]-spot),-z["volume"],-z["oi"]))
-    return {"symbol":x["symbol"],"premium":round(x["premium"],2),"cost":round(x["total"],2),"strike":x["strike"]}
+            stamp=int(e.get("expiry",0))
+            if stamp >= now_epoch:
+                valid.append((stamp,e))
+        except (TypeError,ValueError):
+            continue
+    if not valid:
+        return "No future expiry returned by FYERS", []
+    expiry_ts, expiry_info=min(valid,key=lambda z:z[0])
+    params["timestamp"]=str(expiry_ts)
+    response=requests.get(endpoint,headers=headers,params=params,timeout=15)
+    response.raise_for_status()
+    data=response.json().get("data",{})
+    chain=data.get("optionsChain",[]) or []
+    option_type="CE" if signal=="CALL" else "PE"
+    legs=[]
+    for item in chain:
+        try:
+            opt_type=str(item.get("option_type","")).upper()
+            symbol=str(item.get("symbol", "—"))
+            if opt_type != option_type and not symbol.upper().endswith(option_type):
+                continue
+            premium=float(item.get("ltp",0) or 0)
+            strike=float(item.get("strike_price",spot) or spot)
+            volume=float(item.get("volume",0) or 0)
+            oi=float(item.get("oi",0) or 0)
+            cost=premium*NIFTY_LOT_SIZE
+            if premium>0:
+                legs.append({"symbol":symbol,"premium":premium,"strike":strike,"cost":cost,"volume":volume,"oi":oi})
+        except (TypeError,ValueError):
+            continue
+    # Prefer contracts nearest to spot within each budget band; use activity as tie-breaker.
+    bands=[("₹0–₹2,000",0,2000), ("₹2,001–₹5,000",2000.01,5000), ("₹5,000 से अधिक",5000.01,float("inf"))]
+    cards=[]
+    used=set()
+    for label,low,high in bands:
+        eligible=[x for x in legs if low <= x["cost"] <= high and x["symbol"] not in used]
+        chosen=min(eligible,key=lambda x:(abs(x["strike"]-spot),-x["volume"],-x["oi"])) if eligible else None
+        if chosen:
+            used.add(chosen["symbol"])
+            cards.append({"range":label,"symbol":chosen["symbol"],"premium":f"₹{chosen['premium']:.2f}","cost":f"{chosen['cost']:,.2f}"})
+        else:
+            cards.append({"range":label,"symbol":"इस बजट में कोई contract नहीं","premium":"—","cost":"—"})
+    expiry_date=expiry_info.get("date") or datetime.fromtimestamp(expiry_ts,timezone.utc).strftime("%d-%m-%Y")
+    return str(expiry_date), cards
+
 
 def make_levels(entry,signal):
     entry=float(entry)
@@ -356,7 +362,7 @@ def condition_class(value):
 
 # SQLite stores signal changes and reversal state. On Render, set SIGNAL_DB_PATH
 # to a file on a mounted persistent disk (for example /var/data/signals.sqlite3).
-SIGNAL_DB_PATH = os.getenv("SIGNAL_DB_PATH", "signal_history_3m.sqlite3")
+SIGNAL_DB_PATH = os.getenv("SIGNAL_DB_PATH", "nifty50_signal_history_3m.sqlite3")
 IST = timezone(timedelta(hours=5, minutes=30))
 REVERSAL_STATE = {"direction": None, "last_timestamp": None, "streak": 0}
 
@@ -407,7 +413,7 @@ def evaluate_completed_history(completed_candles):
     """Replay new completed candles once; persist every CALL/PUT/WAIT transition."""
     global REVERSAL_STATE
     if len(completed_candles) < 60:
-        raise ValueError("Not enough completed 3-minute candles for signal calculation.")
+        raise ValueError("Not enough completed 3-minute NIFTY 50 candles for signal calculation.")
 
     with db_connect() as conn:
         row=conn.execute("SELECT * FROM signal_state WHERE id=1").fetchone()
@@ -529,30 +535,28 @@ def home():
         c1="—",c2="—",c3="—",c4="—",c1_cls="neutral",c2_cls="neutral",c3_cls="neutral",c4_cls="neutral",
         x1="—",x2="—",x3="—",x1_cls="neutral",x2_cls="neutral",x3_cls="neutral",
         price="—",ema9="—",ema21="—",vwap="—",rsi="—",volume="—",avg_volume="—",adx="—",atr="—",candle_range="—",
-        sig_a="WAIT",sig_a_cls="wait",strength_a="—",score_a=0,contract_a="—",premium_a="—",cost_a="—",
-        sig_b="WAIT",sig_b_cls="wait",strength_b="—",score_b=0,contract_b="—",premium_b="—",cost_b="—", 
-        sig_c="WAIT",sig_c_cls="wait",strength_c="—",score_c=0,contract_c="—",premium_c="—",cost_c="—",conf_c=0,
         reversal_status="Waiting for data",reversal_score=0,reversal_cls="wait",rev_price="—",rev_candles="—",rev_rsi="—",
-        signal_time="—",signal_history=[],trend_15m="—",candle_pattern="—",pattern_confirmation="—",early_2m="—")
+        signal_time="—",signal_history=[],trend_15m="—",candle_pattern="—",pattern_confirmation="—",early_2m="—",weekly_expiry="—",lot_size=NIFTY_LOT_SIZE,budget_cards=[{"range":"₹0–₹2,000","symbol":"—","premium":"—","cost":"—"},{"range":"₹2,001–₹5,000","symbol":"—","premium":"—","cost":"—"},{"range":"₹5,000 से अधिक","symbol":"—","premium":"—","cost":"—"}])
     if not ACCESS_TOKEN:
         return render_template_string(PAGE,**base)
     try:
         fy=fyersModel.FyersModel(client_id=CLIENT_ID,token=ACCESS_TOKEN,is_async=False,log_path="")
         now=datetime.now(timezone.utc); start=now-timedelta(days=5)
-        response=fy.history({"symbol":"NSE:NIFTYBANK-INDEX","resolution":MAIN_TIMEFRAME,"date_format":"1",
+        response=fy.history({"symbol":INDEX_SYMBOL,"resolution":MAIN_TIMEFRAME,"date_format":"1",
             "range_from":start.strftime("%Y-%m-%d"),"range_to":now.strftime("%Y-%m-%d"),"cont_flag":"1"})
+        if response.get("s") == "error":
+            raise RuntimeError(response.get("message", "FYERS history request failed"))
         candles=response.get("candles",[])
-        # A candle is eligible only after its full 180-second interval has ended.
         now_epoch=int(now.timestamp())
         completed=[c for c in candles if candle_epoch(c)+MAIN_TIMEFRAME_SECONDS <= now_epoch]
         result,signal_time,signal_history=evaluate_completed_history(completed)
-        sig=result["signal"]; score=result["score"]; spot=result["spot"]
+        sig=result["signal"]; score=result["score"]
 
-        # Higher-timeframe context (15M) and faster warning-only context (2M).
-        # Neither timeframe is allowed to replace the completed 3M main signal.
         def fetch_completed(resolution, interval_seconds):
-            r=fy.history({"symbol":"NSE:NIFTYBANK-INDEX","resolution":resolution,"date_format":"1",
+            r=fy.history({"symbol":INDEX_SYMBOL,"resolution":resolution,"date_format":"1",
                 "range_from":start.strftime("%Y-%m-%d"),"range_to":now.strftime("%Y-%m-%d"),"cont_flag":"1"})
+            if r.get("s") == "error":
+                raise RuntimeError(r.get("message", "FYERS history request failed"))
             rows=r.get("candles",[])
             return [x for x in rows if candle_epoch(x)+interval_seconds <= now_epoch]
         try:
@@ -565,42 +569,26 @@ def home():
             early_2m=early_momentum_warning(candles_2m,sig)
         except Exception:
             early_2m="2M data unavailable"
-        candle_pattern=result.get("candle_pattern","—")
-        pattern_confirmation=result.get("pattern_confirmation","—")
-        cond=result["conditions"]; conf=result["confirmations"]; conf_count=sum(x=="PASS" for x in conf)
-        cards=[None,None,None]
+
+        weekly_expiry="No option signal"; budget_cards=base["budget_cards"]
         if sig in ("CALL","PUT"):
-            try: cards[0]=pick_budget_option(spot,sig,0,2000)
-            except Exception: cards[0]=None
-            ex_a=[cards[0]["symbol"]] if cards[0] else []
-            try: cards[1]=pick_budget_option(spot,sig,2000.01,5000,ex_a)
-            except Exception: cards[1]=None
-            ex_ab=ex_a+([cards[1]["symbol"]] if cards[1] else [])
-            try: cards[2]=pick_budget_option(spot,sig,5000.01,None,ex_ab)
-            except Exception: cards[2]=None
-        def vals(item,label):
-            if not item: return (sig,sig.lower(),result["strength"],abs(score),label,"—","—")
-            return (sig,sig.lower(),result["strength"],abs(score),item["symbol"],item["premium"],item["cost"])
-        a=vals(cards[0],"No option in ₹0–₹2,000 / 1 lot")
-        b=vals(cards[1],"No option in ₹2,001–₹5,000 / 1 lot")
-        c=vals(cards[2],"No option above ₹5,000 / 1 lot")
-        return render_template_string(PAGE,signal=sig,cls=sig.lower(),score=abs(score),strength=result["strength"],spot=round(spot,2),
+            try:
+                weekly_expiry,budget_cards=get_nearest_weekly_expiry_options(sig,result["spot"])
+            except Exception as option_error:
+                weekly_expiry="Option chain unavailable: " + str(option_error)[:140]
+        cond=result["conditions"]; conf=result["confirmations"]
+        return render_template_string(PAGE,signal=sig,cls=sig.lower(),score=abs(score),strength=result["strength"],spot=round(result["spot"],2),
             c1=cond[0],c2=cond[1],c3=cond[2],c4=cond[3],c1_cls=condition_class(cond[0]),c2_cls=condition_class(cond[1]),c3_cls=condition_class(cond[2]),c4_cls=condition_class(cond[3]),
             x1=conf[0],x2=conf[1],x3=conf[2],x1_cls=condition_class(conf[0]),x2_cls=condition_class(conf[1]),x3_cls=condition_class(conf[2]),
             price=round(result["spot"],2),ema9=round(result["ema9"],2),ema21=round(result["ema21"],2),vwap=round(result["vwap"],2),rsi=round(result["rsi"],2),
             volume=round(result["volume"],0),avg_volume=round(result["avg_volume"],0),adx=round(result["adx"],1),atr=round(result["atr"],2),candle_range=round(result["candle_range"],2),
-            sig_a=a[0],sig_a_cls=a[1],strength_a=a[2],score_a=a[3],contract_a=a[4],premium_a=a[5],cost_a=a[6],
-            sig_b=b[0],sig_b_cls=b[1],strength_b=b[2],score_b=b[3],contract_b=b[4],premium_b=b[5],cost_b=b[6],
-            sig_c=c[0],sig_c_cls=c[1],strength_c=c[2],score_c=c[3],contract_c=c[4],premium_c=c[5],cost_c=c[6],conf_c=conf_count,
             reversal_status=result.get("reversal_status","—"),reversal_score=result.get("reversal_score",0),reversal_cls=result.get("reversal_cls","wait"),
             rev_price=result.get("rev_price","—"),rev_candles=result.get("rev_candles","—"),rev_rsi=result.get("rev_rsi","—"),
-            signal_time=signal_time,signal_history=signal_history,
-            trend_15m=trend_15m,candle_pattern=candle_pattern,
-            pattern_confirmation=pattern_confirmation,early_2m=early_2m)
+            signal_time=signal_time,signal_history=signal_history,trend_15m=trend_15m,
+            candle_pattern=result.get("candle_pattern","—"),pattern_confirmation=result.get("pattern_confirmation","—"),early_2m=early_2m,weekly_expiry=weekly_expiry,lot_size=NIFTY_LOT_SIZE,budget_cards=budget_cards)
     except Exception as e:
         base["signal"]="WAIT"
-        base["reversal_status"]="Data / calculation error (3-minute)"
-        base["signal_history"]=[]
+        base["reversal_status"]="NIFTY 50 data / calculation error: " + str(e)
         return render_template_string(PAGE,**base)
 
 @app.route("/login")
