@@ -188,12 +188,22 @@ def calc(candles):
 
     price=close[-1]
     e9=ema(close[-60:],9)
+    prev_e9=ema(close[-60:-1],9)
     e21=ema(close[-60:],21)
 
-    # Session-style VWAP from the returned candles.
-    typical=[(h+l+c)/3 for h,l,c in zip(high,low,close)]
-    total_volume=sum(volume)
-    vwap=sum(tp*v for tp,v in zip(typical,volume))/total_volume if total_volume else price
+    # True Intraday VWAP (reset daily at IST session start)
+    ist_tz=timezone(timedelta(hours=5,minutes=30))
+    last_day=datetime.fromtimestamp(int(float(candles[-1][0])),timezone.utc).astimezone(ist_tz).date()
+    today_candles=[c for c in candles if datetime.fromtimestamp(int(float(c[0])),timezone.utc).astimezone(ist_tz).date()==last_day]
+    if not today_candles:
+        today_candles=candles[-20:]
+    t_high=[float(x[2]) for x in today_candles]
+    t_low=[float(x[3]) for x in today_candles]
+    t_close=[float(x[4]) for x in today_candles]
+    t_vol=[float(x[5]) for x in today_candles]
+    typical=[(h+l+c)/3 for h,l,c in zip(t_high,t_low,t_close)]
+    total_volume=sum(t_vol)
+    vwap=sum(tp*v for tp,v in zip(typical,t_vol))/total_volume if total_volume else price
 
     # RSI(14), using the same simple-average method as the original project.
     changes=[close[i]-close[i-1] for i in range(1,len(close))]
@@ -241,9 +251,19 @@ def calc(candles):
     bull_candle=close[-1]>close[-2] and body >= candle_range*0.35 if candle_range>0 else False
     bear_candle=close[-1]<close[-2] and body >= candle_range*0.35 if candle_range>0 else False
 
+    # Faster EMA trend to catch sharp reversals earlier
+    ema_call = (e9 > e21) or (price > e9 and price > e21 and e9 > prev_e9)
+    ema_put  = (e9 < e21) or (price < e9 and price < e21 and e9 < prev_e9)
+
+    # Volume fallback when index candle volume is 0
+    if current_volume > 0 and avg_volume > 0:
+        vol_ok = current_volume >= avg_volume * 0.85
+    else:
+        vol_ok = atr_ok
+
     # Core indicators + strength confirmations.
-    core_call=[e9>e21,price>vwap,rsi>=52,current_volume>avg_volume]
-    core_put=[e9<e21,price<vwap,rsi<=48,current_volume>avg_volume]
+    core_call=[ema_call, price>vwap, rsi>=52, vol_ok]
+    core_put=[ema_put, price<vwap, rsi<=48, vol_ok]
     call_score=sum(core_call); put_score=sum(core_put)
 
     # Candlestick confirmation is evaluated on the latest completed candle.
@@ -254,14 +274,12 @@ def calc(candles):
     pattern_range=max(ph-pl,1e-9)
     pattern_body=abs(pc-po)
     body_ratio=pattern_body/pattern_range
-    volume_ratio=current_volume/(avg_volume or 1.0)
-    # Quality: directional pattern, sensible close/body, volume participation,
-    # and price location relative to EMA9. These are independent checks to avoid
-    # treating a tiny low-volume pattern as a strong confirmation.
+    volume_ratio=current_volume/(avg_volume or 1.0) if current_volume > 0 else 1.0
+
     call_pattern_ok = pattern_direction == "BULLISH"
     put_pattern_ok = pattern_direction == "BEARISH"
-    call_pattern_quality = call_pattern_ok and body_ratio>=0.18 and volume_ratio>=0.90 and price>=e9
-    put_pattern_quality = put_pattern_ok and body_ratio>=0.18 and volume_ratio>=0.90 and price<=e9
+    call_pattern_quality = call_pattern_ok and body_ratio>=0.18 and volume_ratio>=0.85 and price>=e9
+    put_pattern_quality = put_pattern_ok and body_ratio>=0.18 and volume_ratio>=0.85 and price<=e9
 
     # ADX/DI, body candle, ATR, directional pattern, and pattern quality/context.
     call_confirmations=[adx>=20 and pdi>mdi,bull_candle,atr_ok,call_pattern_ok,call_pattern_quality]
