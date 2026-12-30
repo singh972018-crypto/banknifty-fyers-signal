@@ -32,7 +32,7 @@ body{font-family:Arial;background:#111;color:#eee;padding:18px}
 a{color:white;background:#333;padding:12px;border-radius:10px;text-decoration:none}
 </style>
 <h2>BankNifty 3-minute Paper-Test Strategy</h2>
-<div class="card"><b>🔄 Auto-refresh: ON</b><br><span class="small">Page refreshes every minute; main signal updates only after a completed 3-minute candle.</span></div>
+<div class="card"><b>🔄 Auto-refresh: ON</b><br><span class="small">Page refreshes every minute; main signal updates only after a completed 3-minute candle (09:15–15:30 IST).</span></div>
 <div class="card"><h3>🟢 LIVE ANALYSIS A — Budget band ₹2,000</h3>
 <div class="sig {{sig_a_cls}}">{{sig_a}}</div>
 <div class="row"><span>Signal confirmed at (IST)</span><b>{{signal_time}}</b></div>
@@ -69,12 +69,12 @@ a{color:white;background:#333;padding:12px;border-radius:10px;text-decoration:no
 <div class="row"><span>Pattern confirmation</span><b>{{pattern_confirmation}}</b></div>
 <div class="row"><span>2-minute early warning</span><b>{{early_2m}}</b></div>
 <p class="small">15M is context, 3M is the main signal, and 2M is warning-only. A 2M reading never creates a standalone CALL/PUT signal.</p></div>
-<div class="card"><h3>📊 4 Core Signal Conditions</h3>
+<div class="card"><h3>📊 4 Core Signal Conditions (Fast Scalping)</h3>
 <div class="debug">
-<div class="row"><span>1. EMA 9 / EMA 21 Trend</span><b class="{{c1_cls}}">{{c1}}</b></div>
-<div class="row"><span>2. Price vs VWAP</span><b class="{{c2_cls}}">{{c2}}</b></div>
+<div class="row"><span>1. EMA 5 / EMA 13 Trend</span><b class="{{c1_cls}}">{{c1}}</b></div>
+<div class="row"><span>2. Price Momentum (vs EMA 5)</span><b class="{{c2_cls}}">{{c2}}</b></div>
 <div class="row"><span>3. RSI Momentum</span><b class="{{c3_cls}}">{{c3}}</b></div>
-<div class="row"><span>4. Volume Confirmation</span><b class="{{c4_cls}}">{{c4}}</b></div>
+<div class="row"><span>4. Volume / ATR Confirmation</span><b class="{{c4_cls}}">{{c4}}</b></div>
 </div></div>
 <div class="card"><h3>🕒 Recent Signal Changes</h3>
 {% if signal_history %}
@@ -97,9 +97,9 @@ a{color:white;background:#333;padding:12px;border-radius:10px;text-decoration:no
 </div>
 <div class="card"><h3>📈 Indicator Data</h3>
 <div class="row"><span>Price</span><b>{{price}}</b></div>
-<div class="row"><span>EMA 9</span><b>{{ema9}}</b></div>
-<div class="row"><span>EMA 21</span><b>{{ema21}}</b></div>
-<div class="row"><span>VWAP</span><b>{{vwap}}</b></div>
+<div class="row"><span>EMA 5</span><b>{{ema5}}</b></div>
+<div class="row"><span>EMA 13</span><b>{{ema13}}</b></div>
+<div class="row"><span>VWAP (Intraday)</span><b>{{vwap}}</b></div>
 <div class="row"><span>RSI</span><b>{{rsi}}</b></div>
 <div class="row"><span>Current Volume</span><b>{{volume}}</b></div>
 <div class="row"><span>Average Volume</span><b>{{avg_volume}}</b></div>
@@ -109,7 +109,7 @@ a{color:white;background:#333;padding:12px;border-radius:10px;text-decoration:no
 </div>
 <div class="card"><p>Educational / paper-testing analysis only. No order placement. Not a recommendation or guaranteed outcome.</p>
 <p class="small">Paper-test reference levels from current option premium and 3-minute signal; not guaranteed execution prices.</p></div>
-<br><a href="/login">Connect FYERS</a>
+<br><a href="/login">Connect FYERS</a> <a href="/reset" style="margin-left:10px">Reset History</a>
 """
 
 def ema(values, period):
@@ -132,7 +132,6 @@ def detect_candlestick_pattern(candles):
     upper = h-max(o,c)
     lower = min(o,c)-l
     prev_body_low, prev_body_high = min(po,pc), max(po,pc)
-    # Engulfing compares real bodies, not full candle ranges.
     if pc < po and c > o and min(o,c) <= prev_body_low and max(o,c) >= prev_body_high:
         return "Bullish Engulfing", "BULLISH"
     if pc > po and c < o and min(o,c) <= prev_body_low and max(o,c) >= prev_body_high:
@@ -166,12 +165,12 @@ def early_momentum_warning(candles, main_signal):
     if len(candles) < 30:
         return "Insufficient 2M data"
     closes=[float(x[4]) for x in candles]
-    e9=ema(closes[-60:],9)
-    e21=ema(closes[-60:],21)
+    e5=ema(closes[-60:],5)
+    e13=ema(closes[-60:],13)
     rsi=_rsi_value(closes)
-    if main_signal == "CALL" and (closes[-1] < e9 or e9 < e21 or rsi < 48):
+    if main_signal == "CALL" and (closes[-1] < e5 or e5 < e13 or rsi < 48):
         return "CALL momentum weakening"
-    if main_signal == "PUT" and (closes[-1] > e9 or e9 > e21 or rsi > 52):
+    if main_signal == "PUT" and (closes[-1] > e5 or e5 > e13 or rsi > 52):
         return "PUT momentum weakening"
     if main_signal == "WAIT":
         return "No main trend — observe"
@@ -187,11 +186,11 @@ def calc(candles):
         raise ValueError("Not enough 3-minute candles for signal calculation.")
 
     price=close[-1]
-    e9=ema(close[-60:],9)
-    prev_e9=ema(close[-60:-1],9)
-    e21=ema(close[-60:],21)
+    e5=ema(close[-60:],5)
+    prev_e5=ema(close[-60:-1],5)
+    e13=ema(close[-60:],13)
 
-    # True Intraday VWAP (reset daily at IST session start)
+    # True Intraday VWAP (reference only; does not block V-shaped reversals)
     ist_tz=timezone(timedelta(hours=5,minutes=30))
     last_day=datetime.fromtimestamp(int(float(candles[-1][0])),timezone.utc).astimezone(ist_tz).date()
     today_candles=[c for c in candles if datetime.fromtimestamp(int(float(c[0])),timezone.utc).astimezone(ist_tz).date()==last_day]
@@ -205,12 +204,9 @@ def calc(candles):
     total_volume=sum(t_vol)
     vwap=sum(tp*v for tp,v in zip(typical,t_vol))/total_volume if total_volume else price
 
-    # RSI(14), using the same simple-average method as the original project.
-    changes=[close[i]-close[i-1] for i in range(1,len(close))]
-    recent=changes[-14:]
-    gains=sum(max(x,0) for x in recent)/14
-    losses=sum(max(-x,0) for x in recent)/14
-    rsi=100.0 if losses==0 else 100-(100/(1+gains/losses))
+    # RSI(14) + previous RSI for faster reversal detection
+    rsi=_rsi_value(close)
+    prev_rsi=_rsi_value(close[:-1])
 
     # Volume confirmation against the previous 20 completed candles.
     current_volume=volume[-1]
@@ -230,7 +226,6 @@ def calc(candles):
         pdi=100*(sum(plus_dm[-n:])/n)/(atr14 or 1)
         mdi=100*(sum(minus_dm[-n:])/n)/(atr14 or 1)
         dx=100*abs(pdi-mdi)/(pdi+mdi) if (pdi+mdi) else 0.0
-        # A compact rolling ADX estimate from the latest 14 DX values.
         dxs=[]
         for j in range(max(n-1,len(tr)-n),len(tr)):
             a=max(0,j-n+1); b=j+1
@@ -242,32 +237,38 @@ def calc(candles):
     else:
         atr14=0.0; pdi=mdi=adx=0.0
 
-    # ATR as a volatility filter. Compare current candle range with ATR.
+    # ATR volatility filter
     candle_range=high[-1]-low[-1]
     atr_ok=candle_range >= atr14*0.60 if atr14>0 else True
 
-    # Candle confirmation: body direction + close location.
+    # Candle confirmation
     body=abs(close[-1]-close[-2])
     bull_candle=close[-1]>close[-2] and body >= candle_range*0.35 if candle_range>0 else False
     bear_candle=close[-1]<close[-2] and body >= candle_range*0.35 if candle_range>0 else False
 
-    # Faster EMA trend to catch sharp reversals earlier
-    ema_call = (e9 > e21) or (price > e9 and price > e21 and e9 > prev_e9)
-    ema_put  = (e9 < e21) or (price < e9 and price < e21 and e9 < prev_e9)
+    # FAST SCALPING 4 CORE CONDITIONS
+    # 1. EMA 5 / EMA 13 Trend (catches reversals 2-3 candles earlier than 9/21)
+    ema_call = (e5 > e13) or (price > e5 and price > e13 and e5 > prev_e5)
+    ema_put  = (e5 < e13) or (price < e5 and price < e13 and e5 < prev_e5)
 
-    # Volume fallback when index candle volume is 0
+    # 2. Price Action / Candle Momentum (replaces lagging VWAP)
+    mom_call = (price > e5) and (price > close[-2])
+    mom_put  = (price < e5) and (price < close[-2])
+
+    # 3. RSI Momentum (allows early entry on sharp bounces from oversold/overbought)
+    rsi_call = (rsi >= 52) or (rsi >= 45 and rsi > prev_rsi)
+    rsi_put  = (rsi <= 48) or (rsi <= 55 and rsi < prev_rsi)
+
+    # 4. Volume / ATR Confirmation
     if current_volume > 0 and avg_volume > 0:
         vol_ok = current_volume >= avg_volume * 0.85
     else:
         vol_ok = atr_ok
 
-    # Core indicators + strength confirmations.
-    core_call=[ema_call, price>vwap, rsi>=52, vol_ok]
-    core_put=[ema_put, price<vwap, rsi<=48, vol_ok]
+    core_call=[ema_call, mom_call, rsi_call, vol_ok]
+    core_put=[ema_put, mom_put, rsi_put, vol_ok]
     call_score=sum(core_call); put_score=sum(core_put)
 
-    # Candlestick confirmation is evaluated on the latest completed candle.
-    # It is not a standalone signal and never adds to the 4-condition core score.
     pattern_name, pattern_direction = detect_candlestick_pattern(candles)
     cur=candles[-1]
     po,ph,pl,pc=map(float,[cur[1],cur[2],cur[3],cur[4]])
@@ -278,16 +279,13 @@ def calc(candles):
 
     call_pattern_ok = pattern_direction == "BULLISH"
     put_pattern_ok = pattern_direction == "BEARISH"
-    call_pattern_quality = call_pattern_ok and body_ratio>=0.18 and volume_ratio>=0.85 and price>=e9
-    put_pattern_quality = put_pattern_ok and body_ratio>=0.18 and volume_ratio>=0.85 and price<=e9
+    call_pattern_quality = call_pattern_ok and body_ratio>=0.18 and volume_ratio>=0.85 and price>=e5
+    put_pattern_quality = put_pattern_ok and body_ratio>=0.18 and volume_ratio>=0.85 and price<=e5
 
-    # ADX/DI, body candle, ATR, directional pattern, and pattern quality/context.
     call_confirmations=[adx>=20 and pdi>mdi,bull_candle,atr_ok,call_pattern_ok,call_pattern_quality]
     put_confirmations=[adx>=20 and mdi>pdi,bear_candle,atr_ok,put_pattern_ok,put_pattern_quality]
     call_conf=sum(call_confirmations); put_conf=sum(put_confirmations)
 
-    # Require 3/4 core conditions. Pattern can improve confidence but cannot
-    # create or reverse a CALL/PUT on its own. Opposing pattern means CAUTION.
     if call_score>=3 and call_score>put_score:
         signal="CALL"
         if pattern_direction == "BEARISH":
@@ -332,7 +330,7 @@ def calc(candles):
         "PUT pattern; quality incomplete" if put_pattern_ok else
         "NO DIRECTIONAL CONFIRMATION")
     return {"signal":signal,"score":score,"strength":strength,"spot":price,
-            "ema9":e9,"ema21":e21,"vwap":vwap,"rsi":rsi,
+            "ema5":e5,"ema13":e13,"vwap":vwap,"rsi":rsi,
             "volume":current_volume,"avg_volume":avg_volume,
             "adx":adx,"atr":atr14,"candle_range":candle_range,
             "conditions":conditions,"confirmations":confirmations,
@@ -404,6 +402,15 @@ def candle_epoch(candle):
     return int(float(candle[0]))
 
 
+def is_market_candle(candle, interval_seconds):
+    """Allow only regular NSE market-hours candles (09:15 AM to 03:30 PM IST)."""
+    start_dt = datetime.fromtimestamp(candle_epoch(candle), timezone.utc).astimezone(IST)
+    end_dt = datetime.fromtimestamp(candle_epoch(candle) + interval_seconds, timezone.utc).astimezone(IST)
+    start_hms = (start_dt.hour, start_dt.minute, start_dt.second)
+    end_hms = (end_dt.hour, end_dt.minute, end_dt.second)
+    return start_hms >= (9, 15, 0) and end_hms <= (15, 30, 0)
+
+
 def ist_confirmed_time(candle):
     # FYERS candle timestamp marks candle start; confirmation is at candle close.
     return datetime.fromtimestamp(candle_epoch(candle) + MAIN_TIMEFRAME_SECONDS, timezone.utc).astimezone(IST).strftime("%I:%M:%S %p")
@@ -460,12 +467,10 @@ def evaluate_completed_history(completed_candles):
             save_signal_state(conn,last_processed,current_signal,signal_time,REVERSAL_STATE)
             latest_result=result
 
-        # If no new candle arrived, calculate the latest display without advancing state.
         if latest_result is None:
             result=calc(completed_candles)
             result=apply_reversal_filter(completed_candles,result)
             latest_result=result
-            # If database is new or has no state yet, initialize safely from this result.
             if current_signal is None:
                 current_signal=result["signal"]
                 signal_time=ist_confirmed_time(completed_candles[-1])
@@ -474,7 +479,6 @@ def evaluate_completed_history(completed_candles):
                              (current_signal,last_processed,signal_time))
                 save_signal_state(conn,last_processed,current_signal,signal_time,REVERSAL_STATE)
 
-        # Keep display signal and persisted state aligned with the last completed candle.
         latest_result["signal"]=current_signal or latest_result["signal"]
         events=conn.execute("SELECT signal,confirmed_at FROM signal_events ORDER BY candle_ts DESC,id DESC LIMIT 8").fetchall()
         history=[{"signal":e["signal"],"time":e["confirmed_at"]} for e in events]
@@ -492,7 +496,7 @@ def _rsi_value(closes):
 def apply_reversal_filter(candles, result):
     """Balanced early-warning layer using completed candles only."""
     global REVERSAL_STATE
-    completed=candles  # caller passes only fully completed candles
+    completed=candles
     if len(completed)<16:
         result.update(reversal_status="Insufficient completed candles", reversal_score=0,
             reversal_cls="wait", rev_price="—", rev_candles="—", rev_rsi="—")
@@ -507,12 +511,12 @@ def apply_reversal_filter(candles, result):
     direction=result.get("signal")
     if direction=="CALL":
         checks=[last_close < ema9_completed, falling_two, (rsi_now < 50 or rsi_now < rsi_prev)]
-        opposite="PUT"; price_text="Below EMA 9" if checks[0] else "Above EMA 9"
+        price_text="Below EMA 9" if checks[0] else "Above EMA 9"
         candle_text="2 lower closes" if checks[1] else "No 2-close decline"
         rsi_text="Weakening" if checks[2] else "Not weakening"
     elif direction=="PUT":
         checks=[last_close > ema9_completed, rising_two, (rsi_now > 50 or rsi_now > rsi_prev)]
-        opposite="CALL"; price_text="Above EMA 9" if checks[0] else "Below EMA 9"
+        price_text="Above EMA 9" if checks[0] else "Below EMA 9"
         candle_text="2 higher closes" if checks[1] else "No 2-close rise"
         rsi_text="Strengthening" if checks[2] else "Not strengthening"
     else:
@@ -546,7 +550,7 @@ def home():
     base=dict(signal="WAIT",cls="wait",score=0,spot="—",strength="—",
         c1="—",c2="—",c3="—",c4="—",c1_cls="neutral",c2_cls="neutral",c3_cls="neutral",c4_cls="neutral",
         x1="—",x2="—",x3="—",x1_cls="neutral",x2_cls="neutral",x3_cls="neutral",
-        price="—",ema9="—",ema21="—",vwap="—",rsi="—",volume="—",avg_volume="—",adx="—",atr="—",candle_range="—",
+        price="—",ema5="—",ema13="—",vwap="—",rsi="—",volume="—",avg_volume="—",adx="—",atr="—",candle_range="—",
         sig_a="WAIT",sig_a_cls="wait",strength_a="—",score_a=0,contract_a="—",premium_a="—",cost_a="—",
         sig_b="WAIT",sig_b_cls="wait",strength_b="—",score_b=0,contract_b="—",premium_b="—",cost_b="—", 
         sig_c="WAIT",sig_c_cls="wait",strength_c="—",score_c=0,contract_c="—",premium_c="—",cost_c="—",conf_c=0,
@@ -560,19 +564,17 @@ def home():
         response=fy.history({"symbol":"NSE:NIFTYBANK-INDEX","resolution":MAIN_TIMEFRAME,"date_format":"1",
             "range_from":start.strftime("%Y-%m-%d"),"range_to":now.strftime("%Y-%m-%d"),"cont_flag":"1"})
         candles=response.get("candles",[])
-        # A candle is eligible only after its full 180-second interval has ended.
+        # Eligible only after full 180-second interval AND within NSE market hours (09:15–15:30 IST).
         now_epoch=int(now.timestamp())
-        completed=[c for c in candles if candle_epoch(c)+MAIN_TIMEFRAME_SECONDS <= now_epoch]
+        completed=[c for c in candles if candle_epoch(c)+MAIN_TIMEFRAME_SECONDS <= now_epoch and is_market_candle(c, MAIN_TIMEFRAME_SECONDS)]
         result,signal_time,signal_history=evaluate_completed_history(completed)
         sig=result["signal"]; score=result["score"]; spot=result["spot"]
 
-        # Higher-timeframe context (15M) and faster warning-only context (2M).
-        # Neither timeframe is allowed to replace the completed 3M main signal.
         def fetch_completed(resolution, interval_seconds):
             r=fy.history({"symbol":"NSE:NIFTYBANK-INDEX","resolution":resolution,"date_format":"1",
                 "range_from":start.strftime("%Y-%m-%d"),"range_to":now.strftime("%Y-%m-%d"),"cont_flag":"1"})
             rows=r.get("candles",[])
-            return [x for x in rows if candle_epoch(x)+interval_seconds <= now_epoch]
+            return [x for x in rows if candle_epoch(x)+interval_seconds <= now_epoch and is_market_candle(x, interval_seconds)]
         try:
             candles_15m=fetch_completed("15",900)
             trend_15m=timeframe_bias(candles_15m)
@@ -605,7 +607,7 @@ def home():
         return render_template_string(PAGE,signal=sig,cls=sig.lower(),score=abs(score),strength=result["strength"],spot=round(spot,2),
             c1=cond[0],c2=cond[1],c3=cond[2],c4=cond[3],c1_cls=condition_class(cond[0]),c2_cls=condition_class(cond[1]),c3_cls=condition_class(cond[2]),c4_cls=condition_class(cond[3]),
             x1=conf[0],x2=conf[1],x3=conf[2],x1_cls=condition_class(conf[0]),x2_cls=condition_class(conf[1]),x3_cls=condition_class(conf[2]),
-            price=round(result["spot"],2),ema9=round(result["ema9"],2),ema21=round(result["ema21"],2),vwap=round(result["vwap"],2),rsi=round(result["rsi"],2),
+            price=round(result["spot"],2),ema5=round(result["ema5"],2),ema13=round(result["ema13"],2),vwap=round(result["vwap"],2),rsi=round(result["rsi"],2),
             volume=round(result["volume"],0),avg_volume=round(result["avg_volume"],0),adx=round(result["adx"],1),atr=round(result["atr"],2),candle_range=round(result["candle_range"],2),
             sig_a=a[0],sig_a_cls=a[1],strength_a=a[2],score_a=a[3],contract_a=a[4],premium_a=a[5],cost_a=a[6],
             sig_b=b[0],sig_b_cls=b[1],strength_b=b[2],score_b=b[3],contract_b=b[4],premium_b=b[5],cost_b=b[6],
@@ -620,6 +622,15 @@ def home():
         base["reversal_status"]="Data / calculation error (3-minute)"
         base["signal_history"]=[]
         return render_template_string(PAGE,**base)
+
+@app.route("/reset")
+def reset_history():
+    global REVERSAL_STATE
+    REVERSAL_STATE = {"direction": None, "last_timestamp": None, "streak": 0}
+    with db_connect() as conn:
+        conn.execute("DELETE FROM signal_state")
+        conn.execute("DELETE FROM signal_events")
+    return redirect("/")
 
 @app.route("/login")
 def login():
