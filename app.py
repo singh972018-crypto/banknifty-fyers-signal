@@ -14,8 +14,8 @@ ACCESS_TOKEN=os.getenv("FYERS_ACCESS_TOKEN","")
 MIN_PREMIUM=float(os.getenv("MIN_PREMIUM","30"))
 MAX_PREMIUM=float(os.getenv("MAX_PREMIUM","65"))
 LOT_SIZE=int(os.getenv("BANKNIFTY_LOT_SIZE","30"))
-MAIN_TIMEFRAME="3"
-MAIN_TIMEFRAME_SECONDS=180
+MAIN_TIMEFRAME="5"
+MAIN_TIMEFRAME_SECONDS=300
 EARLY_TIMEFRAME="2"
 EARLY_TIMEFRAME_SECONDS=120
 
@@ -31,8 +31,8 @@ body{font-family:Arial;background:#111;color:#eee;padding:18px}
 .small{color:#aaa;font-size:13px}.debug{font-size:14px;line-height:1.5}
 a{color:white;background:#333;padding:12px;border-radius:10px;text-decoration:none}
 </style>
-<h2>BankNifty 3-minute Paper-Test Strategy</h2>
-<div class="card"><b>🔄 Auto-refresh: ON (30s)</b><br><span class="small">Page refreshes every 30 seconds; main signal updates right after a completed 3-minute candle (09:15–15:30 IST).</span></div>
+<h2>BankNifty 5-minute Paper-Test Strategy</h2>
+<div class="card"><b>🔄 Auto-refresh: ON (30s)</b><br><span class="small">Page refreshes every 30 seconds; main signal updates right after a completed 5-minute candle (09:15–15:30 IST).</span></div>
 <div class="card"><h3>🟢 LIVE ANALYSIS A — Budget band ₹2,000</h3>
 <div class="sig {{sig_a_cls}}">{{sig_a}}</div>
 <div class="row"><span>Signal confirmed at (IST)</span><b>{{signal_time}}</b></div>
@@ -65,10 +65,10 @@ a{color:white;background:#333;padding:12px;border-radius:10px;text-decoration:no
 <p class="small">Chosen from the live indicator/confirmation score; this is not a prediction of future price.</p></div>
 <div class="card"><h3>🧭 Multi-Timeframe Context</h3>
 <div class="row"><span>15-minute trend filter</span><b>{{trend_15m}}</b></div>
-<div class="row"><span>3-minute candlestick pattern</span><b>{{candle_pattern}}</b></div>
+<div class="row"><span>5-minute candlestick pattern</span><b>{{candle_pattern}}</b></div>
 <div class="row"><span>Pattern confirmation</span><b>{{pattern_confirmation}}</b></div>
 <div class="row"><span>2-minute early warning</span><b>{{early_2m}}</b></div>
-<p class="small">15M is context, 3M is the main signal, and 2M is warning-only. A 2M reading never creates a standalone CALL/PUT signal.</p></div>
+<p class="small">15M is context, 5M is the main signal, and 2M is warning-only. A 2M reading never creates a standalone CALL/PUT signal.</p></div>
 <div class="card"><h3>📊 4 Core Signal Conditions (Fast Scalping v2)</h3>
 <div class="debug">
 <div class="row"><span>1. EMA 5 / EMA 10 Trend</span><b class="{{c1_cls}}">{{c1}}</b></div>
@@ -82,7 +82,7 @@ a{color:white;background:#333;padding:12px;border-radius:10px;text-decoration:no
 <div class="row"><span>{{item["signal"]}}</span><b>{{item["time"]}}</b></div>
 {% endfor %}
 {% else %}<span class="small">No saved signal changes yet.</span>{% endif %}
-<p class="small">Main signal times are based on completed 3-minute candles (IST).</p></div>
+<p class="small">Main signal times are based on completed 5-minute candles (IST).</p></div>
 <div class="card"><h3>🔄 Reversal Watch (Balanced)</h3>
 <div class="sig {{reversal_cls}}" style="font-size:28px">{{reversal_status}}</div>
 <div class="row"><span>Reversal checks</span><b>{{reversal_score}}/3</b></div>
@@ -108,7 +108,7 @@ a{color:white;background:#333;padding:12px;border-radius:10px;text-decoration:no
 <div class="row"><span>Candle Range</span><b>{{candle_range}}</b></div>
 </div>
 <div class="card"><p>Educational / paper-testing analysis only. No order placement. Not a recommendation or guaranteed outcome.</p>
-<p class="small">Paper-test reference levels from current option premium and 3-minute signal; not guaranteed execution prices.</p></div>
+<p class="small">Paper-test reference levels from current option premium and 5-minute signal; not guaranteed execution prices.</p></div>
 <br><a href="/login">Connect FYERS</a> <a href="/reset" style="margin-left:10px">Reset History</a>
 """
 
@@ -161,7 +161,7 @@ def timeframe_bias(candles):
 
 
 def early_momentum_warning(candles, main_signal):
-    """Warning-only on 2M; never changes the 3M main signal."""
+    """Warning-only on 2M; never changes the 5M main signal."""
     if len(candles) < 30:
         return "Insufficient 2M data"
     closes=[float(x[4]) for x in candles]
@@ -184,7 +184,7 @@ def calc(candles):
     low=[float(x[3]) for x in candles]
     volume=[float(x[5]) for x in candles]
     if len(close)<60:
-        raise ValueError("Not enough 3-minute candles for signal calculation.")
+        raise ValueError("Not enough 5-minute candles for signal calculation.")
 
     price=close[-1]
     candle_open=open_p[-1]
@@ -375,8 +375,8 @@ def condition_class(value):
     return "neutral"
 
 # SQLite stores signal changes and reversal state. On Render, set SIGNAL_DB_PATH
-# to a file on a mounted persistent disk (for example /var/data/signals.sqlite3).
-SIGNAL_DB_PATH = os.getenv("SIGNAL_DB_PATH", "signal_history_3m.sqlite3")
+# to a file on a mounted persistent disk (for example /var/data/signals_5m.sqlite3).
+SIGNAL_DB_PATH = os.getenv("SIGNAL_DB_PATH", "signal_history_5m.sqlite3")
 IST = timezone(timedelta(hours=5, minutes=30))
 REVERSAL_STATE = {"direction": None, "last_timestamp": None, "streak": 0}
 
@@ -436,7 +436,7 @@ def evaluate_completed_history(completed_candles):
     """Replay new completed candles once; persist every CALL/PUT/WAIT transition."""
     global REVERSAL_STATE
     if len(completed_candles) < 60:
-        raise ValueError("Not enough completed 3-minute candles for signal calculation.")
+        raise ValueError("Not enough completed 5-minute candles for signal calculation.")
 
     with db_connect() as conn:
         row=conn.execute("SELECT * FROM signal_state WHERE id=1").fetchone()
@@ -568,7 +568,7 @@ def home():
         response=fy.history({"symbol":"NSE:NIFTYBANK-INDEX","resolution":MAIN_TIMEFRAME,"date_format":"1",
             "range_from":start.strftime("%Y-%m-%d"),"range_to":now.strftime("%Y-%m-%d"),"cont_flag":"1"})
         candles=response.get("candles",[])
-        # Eligible only after full 180-second interval AND within NSE market hours (09:15–15:30 IST).
+        # Eligible only after full 300-second interval AND within NSE market hours (09:15–15:30 IST).
         now_epoch=int(now.timestamp())
         completed=[c for c in candles if candle_epoch(c)+MAIN_TIMEFRAME_SECONDS <= now_epoch and is_market_candle(c, MAIN_TIMEFRAME_SECONDS)]
         result,signal_time,signal_history=evaluate_completed_history(completed)
@@ -623,7 +623,7 @@ def home():
             pattern_confirmation=pattern_confirmation,early_2m=early_2m)
     except Exception as e:
         base["signal"]="WAIT"
-        base["reversal_status"]="Data / calculation error (3-minute)"
+        base["reversal_status"]="Data / calculation error (5-minute)"
         base["signal_history"]=[]
         return render_template_string(PAGE,**base)
 
